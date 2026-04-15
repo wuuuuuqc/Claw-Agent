@@ -7,11 +7,13 @@ from app.api.routes.approvals import router as approvals_router
 from app.api.routes.health import router as health_router
 from app.api.routes.task_events import router as task_events_router
 from app.api.routes.tasks import router as tasks_router
+from app.api.routes.tools import router as tools_router
 from app.application import ApplicationError
 from app.config import get_settings
 from app.events import TaskEventBroker, TaskEventService
 from app.runtime import TaskPlanningRuntime, TaskRouter, TaskStateMachine
 from app.storage import StorageRuntime, create_storage_runtime
+from app.tools import ToolHealthChecker
 
 
 def create_api_app(
@@ -35,6 +37,7 @@ def create_api_app(
         storage=resolved_storage,
         broker=TaskEventBroker(),
     )
+    app.state.tool_health_checker = ToolHealthChecker()
 
     @app.exception_handler(ApplicationError)
     async def handle_application_error(
@@ -57,5 +60,6 @@ def create_api_app(
     app.include_router(health_router)
     app.include_router(tasks_router)
     app.include_router(task_events_router)
+    app.include_router(tools_router)
     app.include_router(approvals_router)
     return app

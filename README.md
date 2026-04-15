@@ -84,6 +84,13 @@ Claw Agent 是一个以学习 Agent 框架为主要目标、同时保持真实�
 - 现有任务创建与计划确认链路会产出统一 `TaskEvent` 包络，包括 `task_started`、`task_type_selected`、`plan_created`、`approval_requested`、`approval_resolved`、`plan_confirmed` 与 `task_cancelled`
 - 当前 SSE 骨架与 replay 共享同一包络和 `after_sequence_no` 续接语义；流接口会在短暂空闲后结束，便于前端后续按最近序号重连
 
+当前已继续完成 `Phase 1 / P1.6`：
+
+- `services/backend/app/tools/` 已提供最小工具健康检查骨架，当前可对 `in_process`、`stdio` 与 `http` 三类 transport 做配置级连通性判断
+- 后端已开放 `GET /tools`、`POST /tools`、`GET /tools/{tool_id}`、`PATCH /tools/{tool_id}`、`DELETE /tools/{tool_id}`、`POST /tools/{tool_id}/enable`、`POST /tools/{tool_id}/disable` 与 `POST /tools/{tool_id}/health-check`
+- 工具定义已支持最小 CRUD、显式启停与健康检查结果落库
+- 当前工具响应只返回前端可见摘要字段，不回显 `secret_ref`
+
 当前默认技术方向：
 
 - 运行时编排优先使用 LangGraph

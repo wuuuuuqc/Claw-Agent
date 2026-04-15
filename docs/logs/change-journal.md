@@ -534,3 +534,32 @@
   - 本次改动把事件落库、回放与 SSE 放回统一 `TaskEvent` 包络下，保证 replay 与流式读取共享同一 `sequence_no` 续接语义
   - 当前骨架已把任务创建与计划审批链路接入事件流，能稳定观察 `task_started`、`task_type_selected`、`plan_created`、`approval_requested`、`approval_resolved`、`plan_confirmed` 与 `task_cancelled`
   - 已验证项包括：`services/backend/.venv/Scripts/python -m pytest services/backend/tests` 与 `python scripts/validate_harness.py`；其中 `test_task_events_api.py` 覆盖按序回放与 SSE 从 `after_sequence_no` 续接的行为
+
+### Entry 024
+
+- 目标：完成 Phase 1 / P1.6，建立 ToolDefinition 管理、启停与连通性测试骨架
+- 涉及文件：
+  - `README.md`
+  - `services/backend/README.md`
+  - `docs/architecture/claw-agent-v1-runtime-and-api-contract.md`
+  - `docs/plans/claw-agent-v1-implementation-plan.md`
+  - `docs/logs/change-journal.md`
+  - `services/backend/app/bootstrap.py`
+  - `services/backend/app/application/__init__.py`
+  - `services/backend/app/application/errors.py`
+  - `services/backend/app/application/tasks.py`
+  - `services/backend/app/application/tools.py`
+  - `services/backend/app/api/routes/tools.py`
+  - `services/backend/app/tools/`
+  - `services/backend/tests/test_tools_api.py`
+- Git 状态：
+  - 当前分支：`main`
+  - 当前仓库最近检查点：`f7bbfe1`
+  - 本次改动属于 Phase 1 / P1.6 的工具平台骨架落地，不改变产品边界、任务类型或默认非目标范围
+- 回滚方式：
+  - 在尚未创建提交前，如需回滚本次改动，删除 `services/backend/app/api/routes/tools.py`、`services/backend/app/tools/`、`services/backend/app/application/errors.py`、`services/backend/app/application/tools.py` 与 `services/backend/tests/test_tools_api.py`，并将 `README.md`、`services/backend/README.md`、`docs/architecture/claw-agent-v1-runtime-and-api-contract.md`、`docs/plans/claw-agent-v1-implementation-plan.md`、`services/backend/app/bootstrap.py`、`services/backend/app/application/__init__.py`、`services/backend/app/application/tasks.py` 恢复到不包含 P1.6 的上一版本，同时删除本条 journal 记录
+  - 在后续创建提交后，优先使用 `git revert <commit>` 回滚，不要使用 `git reset --hard`
+- 说明：
+  - 本次改动把工具定义落为显式平台资源，当前已支持最小 CRUD、启用 / 禁用与健康检查骨架，便于后续在不改 API 外形的前提下接入真实 MCP、本地注册工具或更复杂的风险策略
+  - 当前健康检查只做配置级连通性模拟，优先验证 transport 与目标配置是否具备最小可用性，不提前引入真实远程调用
+  - 已验证项包括：`services/backend/.venv/Scripts/python -m pytest services/backend/tests` 与 `python scripts/validate_harness.py`；其中 `test_tools_api.py` 覆盖工具创建、更新、启停、健康检查与 `secret_ref` 不出现在前端可读响应中的边界

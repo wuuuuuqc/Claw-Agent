@@ -1,7 +1,13 @@
+from app.application.errors import ApplicationError
+from app.application.tools import (
+    CreateToolCommand,
+    ToolApplicationService,
+    ToolHealthCheckSnapshot,
+    UpdateToolCommand,
+)
 from app.application.tasks import (
     ApprovalResolutionCommand,
     ApprovalResolutionResult,
-    ApplicationError,
     CreateTaskCommand,
     CreateTaskResult,
     TaskApplicationService,
@@ -14,6 +20,10 @@ __all__ = [
     "ApplicationError",
     "CreateTaskCommand",
     "CreateTaskResult",
+    "CreateToolCommand",
     "TaskApplicationService",
     "TaskSnapshot",
+    "ToolApplicationService",
+    "ToolHealthCheckSnapshot",
+    "UpdateToolCommand",
 ]

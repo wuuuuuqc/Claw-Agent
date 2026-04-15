@@ -5,6 +5,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
+from app.application.errors import ApplicationError
 from app.events import TaskEventRecord, TaskEventService
 from app.runtime.planning_graph import TaskPlanningRuntime
 from app.runtime.router import TaskRouter, TaskRoutingError
@@ -29,21 +30,6 @@ from app.storage.repos import (
     WikiProposalRepository,
     WorkspaceRepository,
 )
-
-
-class ApplicationError(Exception):
-    status_code = 400
-    code = "application_error"
-
-    def __init__(
-        self,
-        message: str,
-        *,
-        details: dict[str, Any] | None = None,
-    ) -> None:
-        super().__init__(message)
-        self.message = message
-        self.details = details or {}
 
 
 class WorkspaceNotFoundError(ApplicationError):

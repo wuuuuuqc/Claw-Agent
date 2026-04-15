@@ -12,6 +12,9 @@
 - `POST /tasks`、`GET /tasks/{task_id}`、`GET /workspaces/{workspace_id}/tasks`
 - `GET /approvals/{approval_id}`、`POST /approvals/{approval_id}/resolve`
 - `GET /tasks/{task_id}/events`、`GET /tasks/{task_id}/events/stream`
+- `GET /tools`、`POST /tools`、`GET /tools/{tool_id}`、`PATCH /tools/{tool_id}`
+- `DELETE /tools/{tool_id}`、`POST /tools/{tool_id}/enable`、`POST /tools/{tool_id}/disable`
+- `POST /tools/{tool_id}/health-check`
 - `runtime` / `storage` / `events` 包级骨架与最小事件流骨架
 
 ## 默认数据库
@@ -21,10 +24,12 @@
 
 ## 当前运行说明
 
-- 当前 `P1.5` 阶段先用进程内的 LangGraph 规划图骨架跑通“任务创建 -> 计划草案 -> 等待计划确认/拒绝”的最小闭环
+- 当前 `P1.6` 阶段先用进程内的 LangGraph 规划图骨架跑通“任务创建 -> 计划草案 -> 等待计划确认/拒绝”的最小闭环
 - 任务创建与计划审批链路会落库并暴露统一 `TaskEvent` 包络，可通过 replay API 与 SSE API 观察
 - 当前 SSE 骨架会在短暂空闲后结束，后续前端可基于最近 `sequence_no` 继续订阅
-- 计划被批准后，任务会进入 `executing` 骨架状态；真实 Executor 与更长生命周期的事件流会在后续 `P1.6+` 工作包中继续接上
+- 工具定义已具备最小 CRUD、启停与健康检查骨架；当前健康检查只做配置级连通性模拟，不接真实 MCP 或外部执行
+- 工具相关响应不会回显 `secret_ref`，只暴露前端可见摘要字段与健康检查结果
+- 计划被批准后，任务会进入 `executing` 骨架状态；真实 Executor 与更长生命周期的事件流会在后续 `Phase 2+` 工作包中继续接上
 
 ## 本地启动
 

@@ -125,7 +125,7 @@ V1 当前建议的总流程如下：
 | Approvals | `GET /approvals/{approval_id}` `POST /approvals/{approval_id}/resolve` | 计划 / 工具 / wiki 审批 |
 | Wiki Proposals | `GET /wiki-proposals/{proposal_id}` | 读取 wiki 建议内容 |
 | Wiki Pages | `GET /wiki-pages/{page_id}` `GET /workspaces/{workspace_id}/wiki-pages` | wiki 浏览与后续编辑 |
-| Tools | `GET /tools` `POST /tools` `POST /tools/{tool_id}/health-check` | 工具管理与健康检查 |
+| Tools | `GET /tools` `POST /tools` `GET /tools/{tool_id}` `PATCH /tools/{tool_id}` `DELETE /tools/{tool_id}` `POST /tools/{tool_id}/enable` `POST /tools/{tool_id}/disable` `POST /tools/{tool_id}/health-check` | 工具管理与健康检查 |
 
 ## 7. 任务创建合同
 
@@ -411,7 +411,32 @@ V1 也允许在 `POST /tasks` 时通过 `git_url` 隐式触发 RepoSource 规范
 
 ## 11. 工具合同
 
-### 11.1 `POST /tools/{tool_id}/health-check`
+### 11.1 `POST /tools`
+
+用途：
+
+- 创建工具定义
+
+当前阶段最小约束：
+
+- 可以写入 `name`、`tool_kind`、`transport`、`command_or_url`
+- 可以写入非敏感 `connection_config`
+- 可以写入 `secret_ref`，但后续响应不回显该字段
+- 响应中仅返回前端可见摘要字段
+
+### 11.2 `PATCH /tools/{tool_id}` / `POST /tools/{tool_id}/enable` / `POST /tools/{tool_id}/disable`
+
+用途：
+
+- 更新工具定义
+- 显式启用或禁用工具
+
+当前阶段最小约束：
+
+- 工具启停状态必须可持久化
+- `GET /tools` 与 `GET /tools/{tool_id}` 读取到的始终是非敏感字段
+
+### 11.3 `POST /tools/{tool_id}/health-check`
 
 用途：
 
@@ -422,10 +447,25 @@ V1 也允许在 `POST /tasks` 时通过 `git_url` 隐式触发 RepoSource 规范
 
 ```json
 {
-  "tool_id": "tool_001",
-  "health_status": "healthy",
-  "checked_at": "2026-04-14T08:05:00Z",
-  "message": "Connection succeeded."
+  "health_check": {
+    "tool_id": "tool_001",
+    "health_status": "healthy",
+    "checked_at": "2026-04-14T08:05:00Z",
+    "message": "Connection succeeded.",
+    "tool": {
+      "id": "tool_001",
+      "name": "Workspace RAG MCP",
+      "tool_kind": "mcp",
+      "transport": "http",
+      "command_or_url": "https://mcp.example.local/health",
+      "enabled": true,
+      "connection_config": {
+        "mode": "rag"
+      },
+      "last_health_status": "healthy",
+      "last_checked_at": "2026-04-14T08:05:00Z"
+    }
+  }
 }
 ```
 
