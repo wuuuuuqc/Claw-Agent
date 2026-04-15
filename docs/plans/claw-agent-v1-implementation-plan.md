@@ -1002,7 +1002,7 @@
 | P1.2 | 前端工程骨架 | [x] | 2026-04-15 | `apps/web/` 已提供 React + TypeScript + Vite 工程入口、Workspace / Workbench / Task / Wiki / Tool 路由壳、API 客户端骨架与 SSE 订阅入口；已通过 `npm.cmd install`、`npm.cmd run build`，并通过 `vite preview` 对 `/`、`/workspaces`、`/tasks/demo-task`、`/wiki`、`/tools` 的 HTTP 200 冒烟验证 |
 | P1.3 | 数据模型骨架 | [x] | 2026-04-15 | `services/backend/app/storage/` 已提供 SQLAlchemy 数据模型、数据库装配与 repository 层；已通过 `services/backend/.venv/Scripts/python -m pip install -e \"services/backend[dev]\"` 和 `services/backend/.venv/Scripts/python -m pytest services/backend/tests`，其中 `test_storage.py` 覆盖模型字段、最小 CRUD 与 RepoSource 去重约束 |
 | P1.4 | 任务创建、路由与状态机骨架 | [x] | 2026-04-15 | `services/backend/app/application/`、`services/backend/app/runtime/` 与 `services/backend/app/api/routes/` 已提供任务创建、Router 判定、LangGraph 规划骨架、状态机推进与计划确认审批接口；已通过 `services/backend/.venv/Scripts/python -m pip install -e \"services/backend[dev]\"`、`services/backend/.venv/Scripts/python -m pytest services/backend/tests` 与 `python scripts/validate_harness.py`，其中 `test_tasks_api.py` 覆盖创建任务、显式 `task_type` 不匹配拒绝与拒绝计划确认进入 `cancelled`，`test_task_state_machine.py` 覆盖状态机转换规则 |
-| P1.5 | 事件包络、回放与 SSE 骨架 | [ ] |  |  |
+| P1.5 | 事件包络、回放与 SSE 骨架 | [x] | 2026-04-15 | `services/backend/app/events/` 已提供统一事件包络落库、按序回放与进程内广播骨架，`services/backend/app/api/routes/task_events.py` 已开放 replay / SSE 接口；已通过 `services/backend/.venv/Scripts/python -m pytest services/backend/tests` 与 `python scripts/validate_harness.py`，其中 `test_task_events_api.py` 覆盖 `task_started -> task_type_selected -> plan_created -> approval_requested` 的按序回放，以及从 `after_sequence_no=4` 续接得到 `approval_resolved -> task_cancelled` 的 SSE 响应 |
 | P1.6 | 工具定义与连通性测试骨架 | [ ] |  |  |
 
 ### Phase 2：任务完成情况

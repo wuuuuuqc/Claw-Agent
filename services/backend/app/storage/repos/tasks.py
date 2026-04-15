@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from sqlalchemy import desc, select
+from sqlalchemy import desc, func, select
 
 from app.storage.models import Task, TaskEvent, TaskPlan, TaskResult
 from app.storage.repos.base import SqlAlchemyRepository
@@ -29,12 +29,28 @@ class TaskPlanRepository(SqlAlchemyRepository[TaskPlan]):
 class TaskEventRepository(SqlAlchemyRepository[TaskEvent]):
     model = TaskEvent
 
-    def list_for_task(self, task_id: str) -> list[TaskEvent]:
-        statement = (
-            select(TaskEvent)
-            .where(TaskEvent.task_id == task_id)
-            .order_by(TaskEvent.sequence_no.asc())
+    def next_sequence_no(self, task_id: str) -> int:
+        statement = select(func.max(TaskEvent.sequence_no)).where(
+            TaskEvent.task_id == task_id
         )
+        current_max = self.session.scalar(statement)
+        return (current_max or 0) + 1
+
+    def list_for_task(
+        self,
+        task_id: str,
+        *,
+        after_sequence_no: int | None = None,
+        limit: int | None = None,
+    ) -> list[TaskEvent]:
+        statement = select(TaskEvent).where(TaskEvent.task_id == task_id)
+        if after_sequence_no is not None:
+            statement = statement.where(TaskEvent.sequence_no > after_sequence_no)
+
+        statement = statement.order_by(TaskEvent.sequence_no.asc())
+        if limit is not None:
+            statement = statement.limit(limit)
+
         return list(self.session.scalars(statement))
 
 

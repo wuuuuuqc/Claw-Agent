@@ -506,3 +506,31 @@
 - 说明：
   - 本次改动按既有 LangGraph-first 方向，用最小规划图骨架承接“任务创建 -> 计划草案 -> 等待计划确认”，并通过应用层把状态机、RepoSource 规范化与审批落库组织起来
   - 已验证项包括：`services/backend/.venv/Scripts/python -m pip install -e \"services/backend[dev]\"`、`services/backend/.venv/Scripts/python -m pytest services/backend/tests` 与 `python scripts/validate_harness.py`；其中 `test_tasks_api.py` 覆盖创建任务、显式 `task_type` 不匹配拒绝与拒绝计划确认进入 `cancelled`，`test_task_state_machine.py` 覆盖状态机转换规则
+
+### Entry 023
+
+- 目标：完成 Phase 1 / P1.5，建立统一任务事件包络、按序回放接口与可续接的 SSE 骨架
+- 涉及文件：
+  - `README.md`
+  - `services/backend/README.md`
+  - `services/backend/app/bootstrap.py`
+  - `services/backend/app/application/tasks.py`
+  - `services/backend/app/api/routes/approvals.py`
+  - `services/backend/app/api/routes/task_events.py`
+  - `services/backend/app/api/routes/tasks.py`
+  - `services/backend/app/events/`
+  - `services/backend/app/storage/repos/tasks.py`
+  - `services/backend/tests/test_task_events_api.py`
+  - `docs/plans/claw-agent-v1-implementation-plan.md`
+  - `docs/logs/change-journal.md`
+- Git 状态：
+  - 当前分支：`main`
+  - 当前仓库最近检查点：`953050a`
+  - 本次改动属于 Phase 1 / P1.5 的事件平台骨架落地，不改变产品边界、任务类型或默认非目标范围
+- 回滚方式：
+  - 在尚未创建提交前，如需回滚本次改动，删除 `services/backend/app/api/routes/task_events.py`、`services/backend/app/events/` 与 `services/backend/tests/test_task_events_api.py`，并将 `README.md`、`services/backend/README.md`、`services/backend/app/bootstrap.py`、`services/backend/app/application/tasks.py`、`services/backend/app/api/routes/approvals.py`、`services/backend/app/api/routes/tasks.py`、`services/backend/app/storage/repos/tasks.py` 与 `docs/plans/claw-agent-v1-implementation-plan.md` 恢复到不包含 P1.5 的上一版本，同时删除本条 journal 记录
+  - 在后续创建提交后，优先使用 `git revert <commit>` 回滚，不要使用 `git reset --hard`
+- 说明：
+  - 本次改动把事件落库、回放与 SSE 放回统一 `TaskEvent` 包络下，保证 replay 与流式读取共享同一 `sequence_no` 续接语义
+  - 当前骨架已把任务创建与计划审批链路接入事件流，能稳定观察 `task_started`、`task_type_selected`、`plan_created`、`approval_requested`、`approval_resolved`、`plan_confirmed` 与 `task_cancelled`
+  - 已验证项包括：`services/backend/.venv/Scripts/python -m pytest services/backend/tests` 与 `python scripts/validate_harness.py`；其中 `test_task_events_api.py` 覆盖按序回放与 SSE 从 `after_sequence_no` 续接的行为

@@ -75,7 +75,14 @@ Claw Agent 是一个以学习 Agent 框架为主要目标、同时保持真实�
 - `services/backend/app/application/` 已提供任务创建、任务读取与计划确认审批解析的最小应用层
 - `services/backend/app/runtime/` 已提供 Task Router、LangGraph 规划图骨架与任务状态机骨架
 - 后端已开放 `POST /tasks`、`GET /tasks/{task_id}`、`GET /workspaces/{workspace_id}/tasks`、`GET /approvals/{approval_id}` 与 `POST /approvals/{approval_id}/resolve`
-- 当前 `POST /tasks` 会在进程内完成最小规划草案生成，并把任务推进到 `awaiting_plan_confirmation`；真实事件流、SSE 与后续执行链路仍留在后续工作包落地
+- 当前 `POST /tasks` 会在进程内完成最小规划草案生成，并把任务推进到 `awaiting_plan_confirmation`，作为后续事件流、SSE 与执行链路继续扩展的运行时起点
+
+当前已继续完成 `Phase 1 / P1.5`：
+
+- `services/backend/app/events/` 已提供任务事件持久化、按任务序号排序的回放读取与进程内广播骨架
+- 后端已开放 `GET /tasks/{task_id}/events` 与 `GET /tasks/{task_id}/events/stream`
+- 现有任务创建与计划确认链路会产出统一 `TaskEvent` 包络，包括 `task_started`、`task_type_selected`、`plan_created`、`approval_requested`、`approval_resolved`、`plan_confirmed` 与 `task_cancelled`
+- 当前 SSE 骨架与 replay 共享同一包络和 `after_sequence_no` 续接语义；流接口会在短暂空闲后结束，便于前端后续按最近序号重连
 
 当前默认技术方向：
 

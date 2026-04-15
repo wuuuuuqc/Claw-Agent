@@ -5,11 +5,20 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
+from app.events import TaskEventRecord, TaskEventService
 from app.runtime.planning_graph import TaskPlanningRuntime
 from app.runtime.router import TaskRouter, TaskRoutingError
 from app.runtime.state_machine import TaskStateMachine
 from app.storage import StorageRuntime
-from app.storage.models import ApprovalRequest, RepoSource, Task, TaskPlan, TaskResult, Workspace
+from app.storage.models import (
+    ApprovalRequest,
+    RepoSource,
+    Task,
+    TaskEvent,
+    TaskPlan,
+    TaskResult,
+    Workspace,
+)
 from app.storage.models.base import utc_now
 from app.storage.repos import (
     ApprovalRequestRepository,
@@ -133,11 +142,13 @@ class TaskApplicationService:
         router: TaskRouter,
         planning_runtime: TaskPlanningRuntime,
         state_machine: TaskStateMachine,
+        event_service: TaskEventService,
     ) -> None:
         self.storage = storage
         self.router = router
         self.planning_runtime = planning_runtime
         self.state_machine = state_machine
+        self.event_service = event_service
 
     def create_task(self, command: CreateTaskCommand) -> CreateTaskResult:
         session = self.storage.session()
@@ -148,6 +159,7 @@ class TaskApplicationService:
             approval_repo = ApprovalRequestRepository(session)
             repo_source_repo = RepoSourceRepository(session)
 
+            recorded_events: list[TaskEvent] = []
             workspace = workspace_repo.get(command.workspace_id)
             if workspace is None:
                 raise WorkspaceNotFoundError(
@@ -189,6 +201,38 @@ class TaskApplicationService:
             )
 
             self.state_machine.start_planning(task)
+            recorded_events.append(
+                self.event_service.record_event(
+                    session=session,
+                    record=TaskEventRecord(
+                        task_id=task.id,
+                        event_type="task_started",
+                        phase="runtime",
+                        summary="Task entered runtime.",
+                        payload={
+                            "goal": command.goal,
+                            "requested_task_type": command.task_type,
+                        },
+                        correlation_id=f"task:{task.id}",
+                    ),
+                )
+            )
+            recorded_events.append(
+                self.event_service.record_event(
+                    session=session,
+                    record=TaskEventRecord(
+                        task_id=task.id,
+                        event_type="task_type_selected",
+                        phase="runtime",
+                        summary="Task type selected.",
+                        payload={
+                            "selected_task_type": decision.task_type,
+                            "selection_source": decision.selection_source,
+                        },
+                        correlation_id=f"task:{task.id}",
+                    ),
+                )
+            )
 
             plan_draft = self.planning_runtime.draft_plan(
                 task_type=decision.task_type,
@@ -206,6 +250,24 @@ class TaskApplicationService:
                     steps=plan_draft["steps"],
                     required_tools=plan_draft["required_tools"],
                     approval_points=plan_draft["approval_points"],
+                )
+            )
+            recorded_events.append(
+                self.event_service.record_event(
+                    session=session,
+                    record=TaskEventRecord(
+                        task_id=task.id,
+                        event_type="plan_created",
+                        phase="planning",
+                        summary="Plan draft created.",
+                        payload={
+                            "plan_id": task_plan.id,
+                            "plan_version": task_plan.version,
+                            "summary": task_plan.summary,
+                            "step_count": len(task_plan.steps),
+                        },
+                        correlation_id=f"plan:{task_plan.id}",
+                    ),
                 )
             )
 
@@ -227,6 +289,24 @@ class TaskApplicationService:
                     },
                 )
             )
+            recorded_events.append(
+                self.event_service.record_event(
+                    session=session,
+                    record=TaskEventRecord(
+                        task_id=task.id,
+                        event_type="approval_requested",
+                        phase="approval",
+                        summary="Approval requested.",
+                        payload={
+                            "approval_id": approval_request.id,
+                            "approval_kind": approval_request.approval_kind,
+                            "target_type": approval_request.target_type,
+                            "target_id": approval_request.target_id,
+                        },
+                        correlation_id=f"approval:{approval_request.id}",
+                    ),
+                )
+            )
 
             self.state_machine.await_plan_confirmation(
                 task,
@@ -235,6 +315,7 @@ class TaskApplicationService:
             )
 
             session.commit()
+            self.event_service.publish_many(recorded_events)
 
             snapshot = self.get_task_snapshot(task.id, session=session)
             return CreateTaskResult(
@@ -327,6 +408,7 @@ class TaskApplicationService:
     ) -> ApprovalResolutionResult:
         session = self.storage.session()
         try:
+            recorded_events: list[TaskEvent] = []
             approval_repo = ApprovalRequestRepository(session)
             task_repo = TaskRepository(session)
             task_plan_repo = TaskPlanRepository(session)
@@ -376,6 +458,23 @@ class TaskApplicationService:
             approval.resolution_note = command.resolution_note
             approval.resolved_by = command.resolved_by
             approval.resolved_at = utc_now()
+            recorded_events.append(
+                self.event_service.record_event(
+                    session=session,
+                    record=TaskEventRecord(
+                        task_id=task.id,
+                        event_type="approval_resolved",
+                        phase="approval",
+                        summary="Approval resolved.",
+                        payload={
+                            "approval_id": approval.id,
+                            "approval_kind": approval.approval_kind,
+                            "resolution": approval.status,
+                        },
+                        correlation_id=f"approval:{approval.id}",
+                    ),
+                )
+            )
 
             if approval.approval_kind == "plan_confirmation":
                 current_plan = task_plan_repo.get_current_for_task(task.id)
@@ -397,10 +496,43 @@ class TaskApplicationService:
                     current_plan.status = "confirmed"
                     current_plan.confirmed_at = approval.resolved_at
                     self.state_machine.approve_plan(task)
+                    recorded_events.append(
+                        self.event_service.record_event(
+                            session=session,
+                            record=TaskEventRecord(
+                                task_id=task.id,
+                                event_type="plan_confirmed",
+                                phase="planning",
+                                summary="Plan confirmed.",
+                                payload={
+                                    "plan_id": current_plan.id,
+                                    "confirmed_by": command.resolved_by,
+                                },
+                                correlation_id=f"plan:{current_plan.id}",
+                            ),
+                        )
+                    )
                     next_step = "execution_pending"
                 else:
                     current_plan.status = "rejected"
                     self.state_machine.reject_plan(task)
+                    recorded_events.append(
+                        self.event_service.record_event(
+                            session=session,
+                            record=TaskEventRecord(
+                                task_id=task.id,
+                                event_type="task_cancelled",
+                                phase="runtime",
+                                summary="Task cancelled.",
+                                payload={
+                                    "final_status": "cancelled",
+                                    "cancel_reason": "plan_rejected",
+                                    "triggering_approval_id": approval.id,
+                                },
+                                correlation_id=f"task:{task.id}",
+                            ),
+                        )
+                    )
                     next_step = "task_cancelled"
             else:
                 raise ApprovalResolutionInvalidError(
@@ -412,6 +544,7 @@ class TaskApplicationService:
                 )
 
             session.commit()
+            self.event_service.publish_many(recorded_events)
             return ApprovalResolutionResult(
                 approval=approval,
                 task_status_after_resolution=task.status,

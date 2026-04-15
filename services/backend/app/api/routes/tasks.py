@@ -27,6 +27,7 @@ def _get_task_service(request: Request) -> TaskApplicationService:
         router=request.app.state.task_router,
         planning_runtime=request.app.state.task_planning_runtime,
         state_machine=request.app.state.task_state_machine,
+        event_service=request.app.state.task_event_service,
     )
 
 

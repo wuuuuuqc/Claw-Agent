@@ -11,7 +11,8 @@
 - 最小任务应用层、任务状态机与审批解析链路
 - `POST /tasks`、`GET /tasks/{task_id}`、`GET /workspaces/{workspace_id}/tasks`
 - `GET /approvals/{approval_id}`、`POST /approvals/{approval_id}/resolve`
-- `runtime` / `storage` / `events` 包级骨架
+- `GET /tasks/{task_id}/events`、`GET /tasks/{task_id}/events/stream`
+- `runtime` / `storage` / `events` 包级骨架与最小事件流骨架
 
 ## 默认数据库
 
@@ -20,8 +21,10 @@
 
 ## 当前运行说明
 
-- 当前 `P1.4` 阶段先用进程内的 LangGraph 规划图骨架跑通“任务创建 -> 计划草案 -> 等待计划确认”的最小闭环
-- 计划被批准后，任务会进入 `executing` 骨架状态；真实 Executor、事件回放与 SSE 会在后续 `P1.5+` 工作包中继续接上
+- 当前 `P1.5` 阶段先用进程内的 LangGraph 规划图骨架跑通“任务创建 -> 计划草案 -> 等待计划确认/拒绝”的最小闭环
+- 任务创建与计划审批链路会落库并暴露统一 `TaskEvent` 包络，可通过 replay API 与 SSE API 观察
+- 当前 SSE 骨架会在短暂空闲后结束，后续前端可基于最近 `sequence_no` 继续订阅
+- 计划被批准后，任务会进入 `executing` 骨架状态；真实 Executor 与更长生命周期的事件流会在后续 `P1.6+` 工作包中继续接上
 
 ## 本地启动
 
