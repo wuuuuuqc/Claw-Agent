@@ -61,6 +61,13 @@ def get_task(task_id: str, request: Request) -> dict[str, Any]:
     return _serialize_task_snapshot(snapshot)
 
 
+@router.post("/tasks/{task_id}/plan/regenerate")
+def regenerate_task_plan(task_id: str, request: Request) -> dict[str, Any]:
+    service = _get_task_service(request)
+    snapshot = service.regenerate_plan(task_id)
+    return _serialize_task_snapshot(snapshot)
+
+
 @router.get("/workspaces/{workspace_id}/tasks")
 def list_tasks_for_workspace(workspace_id: str, request: Request) -> dict[str, Any]:
     service = _get_task_service(request)

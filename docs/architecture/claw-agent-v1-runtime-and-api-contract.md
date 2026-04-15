@@ -120,7 +120,7 @@ V1 当前建议的总流程如下：
 | --- | --- | --- |
 | Workspaces | `POST /workspaces` `GET /workspaces/{id}` `GET /workspaces` | 工作空间创建与导航 |
 | RepoSources | `GET /workspaces/{workspace_id}/repo-sources` `POST /repo-sources` | 显式管理仓库来源 |
-| Tasks | `POST /tasks` `GET /tasks/{task_id}` `GET /workspaces/{workspace_id}/tasks` | 任务创建与读取 |
+| Tasks | `POST /tasks` `GET /tasks/{task_id}` `POST /tasks/{task_id}/plan/regenerate` `GET /workspaces/{workspace_id}/tasks` | 任务创建、读取与确认前计划重生成 |
 | Task Events | `GET /tasks/{task_id}/events` `GET /tasks/{task_id}/events/stream` | 回放与实时流 |
 | Approvals | `GET /approvals/{approval_id}` `POST /approvals/{approval_id}/resolve` | 计划 / 工具 / wiki 审批 |
 | Wiki Proposals | `GET /wiki-proposals/{proposal_id}` | 读取 wiki 建议内容 |
@@ -310,9 +310,52 @@ V1 默认不允许“静默改写用户显式 task_type”。
 默认约束如下：
 
 - `current_plan` 只返回当前有效计划
+- `current_plan.version` 在计划确认前允许递增，用于表达同一任务当前草案的重生成历史
+- 已确认的 `TaskPlan` 必须进入不可静默覆盖的快照语义
 - `blocking_approval` 只返回当前阻塞任务推进的审批
 - `latest_result` 只在任务已有结果时返回
 - `latest_wiki_proposal` 只在任务已生成建议时返回
+
+### 8.3 `POST /tasks/{task_id}/plan/regenerate`
+
+用途：
+
+- 在用户确认前，允许重新生成当前 `repo_insight` 计划草案
+
+建议成功响应：
+
+```json
+{
+  "task": {
+    "id": "task_001",
+    "status": "awaiting_plan_confirmation"
+  },
+  "current_plan": {
+    "id": "plan_001",
+    "version": 2,
+    "status": "pending_confirmation",
+    "summary": "基于仓库快照重新生成的解读计划。"
+  },
+  "blocking_approval": {
+    "id": "approval_001",
+    "approval_kind": "plan_confirmation",
+    "status": "pending",
+    "snapshot_payload": {
+      "plan_id": "plan_001",
+      "plan_version": 2
+    }
+  }
+}
+```
+
+约束如下：
+
+- 只允许在任务当前状态为 `awaiting_plan_confirmation` 时调用
+- 只允许在当前 `TaskPlan.status = pending_confirmation` 时调用
+- 当前阻塞审批必须仍是 `plan_confirmation` 且状态为 `pending`
+- 成功重生成时保留同一个 `TaskPlan.id`，递增 `version`
+- 成功重生成时必须同步刷新阻塞审批中的 `snapshot_payload.plan_version`
+- 一旦计划已确认或任务已离开确认前阶段，不允许再静默覆盖当前计划
 
 ## 9. 审批合同
 
@@ -610,10 +653,11 @@ data: {"event_id":"evt_003","task_id":"task_001","sequence_no":3,"event_type":"p
 - `approval_not_found`
 - `approval_already_resolved`
 - `approval_resolution_invalid`
-- `private_repo_not_allowed`
+- `repo_source_not_public`
 - `repo_source_not_found`
 - `repo_source_workspace_mismatch`
 - `plan_not_confirmable`
+- `plan_regeneration_not_allowed`
 - `task_not_streamable`
 - `tool_health_check_failed`
 
@@ -621,12 +665,14 @@ data: {"event_id":"evt_003","task_id":"task_001","sequence_no":3,"event_type":"p
 
 - `task_type_input_mismatch`
   - 显式 `task_type` 与输入 payload 明显不匹配
-- `private_repo_not_allowed`
+- `repo_source_not_public`
   - URL 指向私有仓库或不可公开访问的仓库
 - `approval_resolution_invalid`
   - 当前审批种类不允许给定解析结果
 - `plan_not_confirmable`
   - 当前任务并不处于 `awaiting_plan_confirmation`
+- `plan_regeneration_not_allowed`
+  - 当前任务或审批状态不允许再次重生成计划
 
 ## 14. 运行时实现护栏
 

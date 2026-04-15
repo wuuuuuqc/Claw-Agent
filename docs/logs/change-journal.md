@@ -620,3 +620,41 @@
   - 当前 provider 先以 GitHub 托管公开仓库为默认实现，服务层与 provider 抽象已预留后续扩展其他公开 Git host 的位置
   - 已验证项包括：`services/backend/.venv/Scripts/python -m pytest services/backend/tests` 与 `python scripts/validate_harness.py`；其中 `test_repo_read.py` 覆盖快照回写、目录读取、文件读取与三类拒绝路径
   - 额外尝试过对真实 GitHub 公开仓库做冒烟验证，但当前环境访问 GitHub API 超时，因此该冒烟结果未作为工作包完成证据
+
+### Entry 027
+
+- 目标：完成 Phase 2 / P2.3，为 `repo_insight` 建立任务类型专属 Planner、计划重生成语义与确认前版本控制
+- 涉及文件：
+  - `README.md`
+  - `services/backend/README.md`
+  - `docs/architecture/claw-agent-v1-runtime-and-api-contract.md`
+  - `docs/plans/claw-agent-v1-implementation-plan.md`
+  - `docs/logs/change-journal.md`
+  - `services/backend/pyproject.toml`
+  - `services/backend/app/bootstrap.py`
+  - `services/backend/app/api/routes/tasks.py`
+  - `services/backend/app/application/tasks.py`
+  - `services/backend/app/instructions/__init__.py`
+  - `services/backend/app/instructions/repo_insight/__init__.py`
+  - `services/backend/app/instructions/repo_insight/planner.md`
+  - `services/backend/app/repo_read/service.py`
+  - `services/backend/app/runtime/planning_graph.py`
+  - `services/backend/app/task_types/__init__.py`
+  - `services/backend/app/task_types/repo_insight/__init__.py`
+  - `services/backend/app/task_types/repo_insight/planner.py`
+  - `services/backend/tests/conftest.py`
+  - `services/backend/tests/test_repo_insight_planner.py`
+  - `services/backend/tests/test_tasks_api.py`
+- Git 状态：
+  - 当前分支：`main`
+  - 当前仓库最近检查点：`db809dc`
+  - 本次改动属于 Phase 2 / P2.3 的 Planner 落地，尚未创建新的提交检查点
+- 回滚方式：
+  - 在尚未创建提交前，如需回滚本次改动，删除 `services/backend/app/task_types/` 与 `services/backend/app/instructions/` 下本次新增的 `repo_insight` Planner 资产
+  - 将 `services/backend/app/application/tasks.py`、`services/backend/app/api/routes/tasks.py`、`services/backend/app/runtime/planning_graph.py`、`services/backend/app/repo_read/service.py`、`services/backend/tests/conftest.py`、`services/backend/tests/test_tasks_api.py` 恢复到不包含计划重生成与任务类型专属 Planner 的上一版本
+  - 将 `README.md`、`services/backend/README.md`、`docs/architecture/claw-agent-v1-runtime-and-api-contract.md` 与 `docs/plans/claw-agent-v1-implementation-plan.md` 恢复到不包含 P2.3 描述的上一版本，并删除本条 journal 记录
+  - 在后续创建提交后，优先使用 `git revert <commit>` 回滚，不要使用 `git reset --hard`
+- 说明：
+  - 本次改动把 `repo_insight` 规划从通用默认草案提升为任务类型专属 Planner，并通过 LangChain 的结构化输出抽象生成 `TaskPlan`
+  - 为避免新建 `RepoSource` 尚未提交时 planner 读不到上下文，本次补充了可直接消费当前 `repo_source` 记录的 repo-read 路径，保持单请求创建任务即可生成计划草案
+  - 当前 `POST /tasks/{task_id}/plan/regenerate` 只允许在 `awaiting_plan_confirmation` 且审批仍为待处理时调用；成功后递增 `TaskPlan.version` 并同步刷新审批快照版本，已确认计划不会被静默覆盖

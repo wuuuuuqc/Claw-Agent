@@ -8,6 +8,9 @@ from fastapi.testclient import TestClient
 
 from app.bootstrap import create_api_app
 from app.config import Settings
+from app.repo_read import RepoReadService
+from app.repo_read.models import RepoDirectoryEntry, RepoFileContent, RepoSnapshot
+from app.repo_read.provider import RepoReadProvider
 from app.repo_sources.validation import (
     HttpPublicRepoUrlValidator,
     RepoSourceNotPublicError,
@@ -23,6 +26,45 @@ class FakePublicRepoUrlValidator(HttpPublicRepoUrlValidator):
                 "The repository is not publicly accessible.",
                 details={"git_url": display_git_url},
             )
+
+
+class FakeRepoReadProvider(RepoReadProvider):
+    provider_name = "fake"
+
+    def __init__(self) -> None:
+        self._snapshots: dict[str, RepoSnapshot] = {}
+
+    def supports(self, repo_source) -> bool:
+        return repo_source.canonical_git_url.startswith("https://github.com/")
+
+    def snapshot(self, repo_source) -> RepoSnapshot:
+        snapshot = RepoSnapshot(
+            repo_source_id=repo_source.id,
+            provider=self.provider_name,
+            default_branch="main",
+            commit_sha="abc123def456",
+            tree_entries_count=4,
+        )
+        self._snapshots[repo_source.id] = snapshot
+        return snapshot
+
+    def list_directory(self, repo_source, path: str) -> list[RepoDirectoryEntry]:
+        if path:
+            return []
+        return [
+            RepoDirectoryEntry(path="src", entry_type="directory"),
+            RepoDirectoryEntry(path="tests", entry_type="directory"),
+            RepoDirectoryEntry(path="README.md", entry_type="file", size_bytes=1024),
+            RepoDirectoryEntry(path="pyproject.toml", entry_type="file", size_bytes=256),
+        ]
+
+    def read_file(self, repo_source, path: str) -> RepoFileContent:
+        return RepoFileContent(
+            path=path,
+            content="# Example repo\n",
+            encoding="utf-8",
+            size_bytes=15,
+        )
 
 
 @pytest.fixture
@@ -48,6 +90,13 @@ def app(storage: StorageRuntime) -> FastAPI:
     )
     app = create_api_app(settings=settings, storage=storage)
     app.state.public_repo_url_validator = FakePublicRepoUrlValidator()
+    app.state.repo_read_service = RepoReadService(
+        storage=storage,
+        providers=[FakeRepoReadProvider()],
+    )
+    app.state.task_planning_runtime = app.state.task_planning_runtime.__class__(
+        repo_read_service=app.state.repo_read_service,
+    )
     return app
 
 

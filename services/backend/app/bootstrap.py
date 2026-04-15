@@ -35,17 +35,19 @@ def create_api_app(
     app.state.storage = resolved_storage
     app.state.task_router = TaskRouter()
     app.state.task_state_machine = TaskStateMachine()
-    app.state.task_planning_runtime = TaskPlanningRuntime()
+    app.state.repo_read_service = RepoReadService(
+        storage=resolved_storage,
+        providers=[GitHubRepoReadProvider()],
+    )
+    app.state.task_planning_runtime = TaskPlanningRuntime(
+        repo_read_service=app.state.repo_read_service,
+    )
     app.state.task_event_service = TaskEventService(
         storage=resolved_storage,
         broker=TaskEventBroker(),
     )
     app.state.tool_health_checker = ToolHealthChecker()
     app.state.public_repo_url_validator = HttpPublicRepoUrlValidator()
-    app.state.repo_read_service = RepoReadService(
-        storage=resolved_storage,
-        providers=[GitHubRepoReadProvider()],
-    )
 
     @app.exception_handler(ApplicationError)
     async def handle_application_error(

@@ -34,12 +34,7 @@ class RepoReadService:
         session = self.storage.session()
         try:
             repo_source = self._get_repo_source(session, repo_source_id)
-            provider = self._select_provider(repo_source)
-            snapshot = provider.snapshot(repo_source)
-            repo_source.default_branch = snapshot.default_branch
-            repo_source.last_snapshot_commit = snapshot.commit_sha
-            repo_source.last_snapshot_at = utc_now()
-            repo_source.last_snapshot_status = "ready"
+            snapshot = self.snapshot_repo_source_record(repo_source)
             session.commit()
             return snapshot
         except Exception:
@@ -57,16 +52,9 @@ class RepoReadService:
         session = self.storage.session()
         try:
             repo_source = self._get_repo_source(session, repo_source_id)
-            provider = self._select_provider(repo_source)
-            if repo_source.last_snapshot_status != "ready" or not repo_source.last_snapshot_commit:
-                snapshot = provider.snapshot(repo_source)
-                repo_source.default_branch = snapshot.default_branch
-                repo_source.last_snapshot_commit = snapshot.commit_sha
-                repo_source.last_snapshot_at = utc_now()
-                repo_source.last_snapshot_status = "ready"
-                session.commit()
-                session.refresh(repo_source)
-            return provider.list_directory(repo_source, path)
+            entries = self.list_directory_for_repo_source(repo_source, path=path)
+            session.commit()
+            return entries
         finally:
             session.close()
 
@@ -74,18 +62,40 @@ class RepoReadService:
         session = self.storage.session()
         try:
             repo_source = self._get_repo_source(session, repo_source_id)
-            provider = self._select_provider(repo_source)
-            if repo_source.last_snapshot_status != "ready" or not repo_source.last_snapshot_commit:
-                snapshot = provider.snapshot(repo_source)
-                repo_source.default_branch = snapshot.default_branch
-                repo_source.last_snapshot_commit = snapshot.commit_sha
-                repo_source.last_snapshot_at = utc_now()
-                repo_source.last_snapshot_status = "ready"
-                session.commit()
-                session.refresh(repo_source)
-            return provider.read_file(repo_source, path)
+            content = self.read_file_for_repo_source(repo_source, path=path)
+            session.commit()
+            return content
         finally:
             session.close()
+
+    def snapshot_repo_source_record(self, repo_source: RepoSource) -> RepoSnapshot:
+        provider = self._select_provider(repo_source)
+        snapshot = provider.snapshot(repo_source)
+        repo_source.default_branch = snapshot.default_branch
+        repo_source.last_snapshot_commit = snapshot.commit_sha
+        repo_source.last_snapshot_at = utc_now()
+        repo_source.last_snapshot_status = "ready"
+        return snapshot
+
+    def list_directory_for_repo_source(
+        self,
+        repo_source: RepoSource,
+        *,
+        path: str = "",
+    ) -> list[RepoDirectoryEntry]:
+        provider = self._select_provider(repo_source)
+        self._ensure_snapshot_ready(repo_source, provider)
+        return provider.list_directory(repo_source, path)
+
+    def read_file_for_repo_source(
+        self,
+        repo_source: RepoSource,
+        *,
+        path: str,
+    ) -> RepoFileContent:
+        provider = self._select_provider(repo_source)
+        self._ensure_snapshot_ready(repo_source, provider)
+        return provider.read_file(repo_source, path)
 
     def execute_script(self, repo_source_id: str, *, script_path: str) -> None:
         raise RepoMutationNotAllowedError(
@@ -113,6 +123,19 @@ class RepoReadService:
                 details={"repo_source_id": repo_source_id},
             )
         return repo_source
+
+    def _ensure_snapshot_ready(
+        self,
+        repo_source: RepoSource,
+        provider: RepoReadProvider,
+    ) -> None:
+        if repo_source.last_snapshot_status == "ready" and repo_source.last_snapshot_commit:
+            return
+        snapshot = provider.snapshot(repo_source)
+        repo_source.default_branch = snapshot.default_branch
+        repo_source.last_snapshot_commit = snapshot.commit_sha
+        repo_source.last_snapshot_at = utc_now()
+        repo_source.last_snapshot_status = "ready"
 
     def _select_provider(self, repo_source: RepoSource) -> RepoReadProvider:
         for provider in self.providers:

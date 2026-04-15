@@ -146,3 +146,60 @@ def test_create_task_rejects_private_repo_url_before_planning(
     list_response = client.get(f"/workspaces/{workspace.id}/tasks")
     assert list_response.status_code == 200
     assert list_response.json()["tasks"] == []
+
+
+def test_regenerate_plan_replaces_pending_draft_before_confirmation(
+    client: TestClient,
+    storage: StorageRuntime,
+) -> None:
+    workspace = create_workspace(storage)
+    create_response = client.post(
+        "/tasks",
+        json={
+            "workspace_id": workspace.id,
+            "goal": "Explain this open source repository and prepare wiki-ready notes.",
+            "input_payload": {
+                "git_url": "https://github.com/example/project",
+                "focus_scope": ["architecture"],
+            },
+        },
+    )
+    task_id = create_response.json()["task"]["id"]
+
+    regenerate_response = client.post(f"/tasks/{task_id}/plan/regenerate")
+    assert regenerate_response.status_code == 200
+    payload = regenerate_response.json()
+    assert payload["current_plan"]["version"] == 2
+    assert payload["current_plan"]["status"] == "pending_confirmation"
+    assert payload["blocking_approval"]["snapshot_payload"]["plan_version"] == 2
+    assert "architecture" in payload["current_plan"]["summary"]
+
+
+def test_confirmed_plan_cannot_be_regenerated(
+    client: TestClient,
+    storage: StorageRuntime,
+) -> None:
+    workspace = create_workspace(storage)
+    create_response = client.post(
+        "/tasks",
+        json={
+            "workspace_id": workspace.id,
+            "goal": "Explain this open source repository and prepare wiki-ready notes.",
+            "input_payload": {
+                "git_url": "https://github.com/example/project",
+            },
+        },
+    )
+    task_id = create_response.json()["task"]["id"]
+    task_detail_response = client.get(f"/tasks/{task_id}")
+    approval_id = task_detail_response.json()["blocking_approval"]["id"]
+
+    resolve_response = client.post(
+        f"/approvals/{approval_id}/resolve",
+        json={"resolution": "approved"},
+    )
+    assert resolve_response.status_code == 200
+
+    regenerate_response = client.post(f"/tasks/{task_id}/plan/regenerate")
+    assert regenerate_response.status_code == 409
+    assert regenerate_response.json()["error"]["code"] == "plan_regeneration_not_allowed"

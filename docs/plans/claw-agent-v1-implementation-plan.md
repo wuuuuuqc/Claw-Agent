@@ -1011,7 +1011,7 @@
 | --- | --- | --- | --- | --- |
 | P2.1 | RepoSource 规范化与公开仓库校验 | [x] | 2026-04-15 | `services/backend/app/application/repo_sources.py` 已提供公开 HTTP(S) Git URL 规范化、workspace 级 `canonical_git_url` 去重与显式 / 隐式 RepoSource 创建；`services/backend/app/api/routes/repo_sources.py` 已开放 RepoSource 管理接口，并且 `POST /tasks` 复用同一套校验逻辑；已通过 `services/backend/.venv/Scripts/python -m pytest services/backend/tests` 与 `python scripts/validate_harness.py`，其中 `test_repo_sources_api.py` 覆盖公开 URL 规范化去重与私有 URL 拒绝，`test_tasks_api.py` 覆盖私有 URL 在进入 Planner 前被拒绝 |
 | P2.2 | Repo Read Layer 与只读快照 | [x] | 2026-04-15 | `services/backend/app/repo_read/` 已提供只读快照、目录读取、文件内容读取与变更型操作拒绝骨架，`RepoReadService` 会把快照元数据回写到 `RepoSource`；已通过 `services/backend/.venv/Scripts/python -m pytest services/backend/tests` 与 `python scripts/validate_harness.py`，其中 `test_repo_read.py` 覆盖快照回写、目录读取、文件读取与脚本执行 / 依赖安装 / 写回拒绝；另已尝试对真实 GitHub 公开仓库做冒烟验证，但当前环境访问 GitHub API 超时，因此未将该冒烟结果作为完成证据 |
-| P2.3 | `repo_insight` Planner | [ ] |  |  |
+| P2.3 | `repo_insight` Planner | [x] | 2026-04-15 | `services/backend/app/task_types/repo_insight/` 已提供 `RepoInsightPlanner` 与输入校验，`services/backend/app/runtime/planning_graph.py` 已把 `repo_insight` 规划委派给任务类型专属 Planner，`POST /tasks/{task_id}/plan/regenerate` 已支持确认前重生成与 `TaskPlan.version` 递增；已通过 `services/backend/.venv/Scripts/python -m pytest services/backend/tests` 与 `python scripts/validate_harness.py`，其中 `test_repo_insight_planner.py` 覆盖 repo snapshot / 根目录条目 / `focus_scope` 驱动的计划生成，`test_tasks_api.py` 覆盖计划确认前可重生成、确认后不可静默覆盖，`test_task_events_api.py` 验证该链路仍保持既有事件回放语义 |
 | P2.4 | `repo_insight` Executor 与结果产出 | [ ] |  |  |
 | P2.5 | WikiProposal 与 wiki 确认流 | [ ] |  |  |
 | P2.6 | 主链路最小前端接入 | [ ] |  |  |

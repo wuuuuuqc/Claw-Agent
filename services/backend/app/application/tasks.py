@@ -70,6 +70,11 @@ class PlanNotConfirmableError(ApplicationError):
     code = "plan_not_confirmable"
 
 
+class PlanRegenerationNotAllowedError(ApplicationError):
+    status_code = 409
+    code = "plan_regeneration_not_allowed"
+
+
 @dataclass(frozen=True)
 class CreateTaskCommand:
     workspace_id: str
@@ -214,6 +219,7 @@ class TaskApplicationService:
                 goal=command.goal,
                 input_payload=input_payload,
                 repo_source_id=repo_source.id if repo_source is not None else None,
+                repo_source=repo_source,
             )
 
             task_plan = task_plan_repo.add(
@@ -347,6 +353,90 @@ class TaskApplicationService:
         finally:
             if owns_session:
                 active_session.close()
+
+    def regenerate_plan(self, task_id: str) -> TaskSnapshot:
+        session = self.storage.session()
+        try:
+            task_repo = TaskRepository(session)
+            task_plan_repo = TaskPlanRepository(session)
+            approval_repo = ApprovalRequestRepository(session)
+
+            task = task_repo.get(task_id)
+            if task is None:
+                raise TaskNotFoundError(
+                    "The requested task does not exist.",
+                    details={"task_id": task_id},
+                )
+
+            current_plan = task_plan_repo.get_current_for_task(task.id)
+            if (
+                task.status != "awaiting_plan_confirmation"
+                or current_plan is None
+                or current_plan.status != "pending_confirmation"
+            ):
+                raise PlanRegenerationNotAllowedError(
+                    "The task is not in a state that allows plan regeneration.",
+                    details={"task_id": task.id, "task_status": task.status},
+                )
+
+            approval = (
+                approval_repo.get(task.blocking_approval_id)
+                if task.blocking_approval_id
+                else None
+            )
+            if approval is None or approval.status != "pending":
+                raise PlanRegenerationNotAllowedError(
+                    "Plan regeneration requires a pending plan confirmation approval.",
+                    details={"task_id": task.id, "approval_id": task.blocking_approval_id},
+                )
+
+            plan_draft = self.planning_runtime.draft_plan(
+                task_type=task.task_type,
+                goal=task.goal,
+                input_payload=task.input_payload,
+                repo_source_id=task.repo_source_id,
+            )
+
+            current_plan.version += 1
+            current_plan.summary = str(plan_draft["summary"])
+            current_plan.steps = list(plan_draft["steps"])
+            current_plan.required_tools = list(plan_draft["required_tools"])
+            current_plan.approval_points = list(plan_draft["approval_points"])
+
+            approval.snapshot_payload = {
+                "plan_id": current_plan.id,
+                "plan_version": current_plan.version,
+                "summary": current_plan.summary,
+                "step_count": len(current_plan.steps),
+            }
+
+            recorded_events = [
+                self.event_service.record_event(
+                    session=session,
+                    record=TaskEventRecord(
+                        task_id=task.id,
+                        event_type="plan_created",
+                        phase="planning",
+                        summary="Plan draft regenerated.",
+                        payload={
+                            "plan_id": current_plan.id,
+                            "plan_version": current_plan.version,
+                            "summary": current_plan.summary,
+                            "step_count": len(current_plan.steps),
+                        },
+                        correlation_id=f"plan:{current_plan.id}",
+                    ),
+                )
+            ]
+
+            session.commit()
+            self.event_service.publish_many(recorded_events)
+            return self.get_task_snapshot(task.id, session=session)
+        except Exception:
+            session.rollback()
+            raise
+        finally:
+            session.close()
 
     def list_tasks_for_workspace(self, workspace_id: str) -> list[Task]:
         session = self.storage.session()

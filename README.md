@@ -2,7 +2,7 @@
 
 Claw Agent 是一个以学习 Agent 框架为主要目标、同时保持真实可用性的自托管 Web Agent 项目。
 
-当前仓库已从规格收敛进入 `Phase 2` 的 `repo_insight` 主链路早期落地阶段。现阶段的重点是在不偏离规格的前提下，把公开仓库来源、只读分析链路与 wiki 沉淀主路径逐步跑通。
+当前仓库已从规格收敛进入 `Phase 2` 的 `repo_insight` 主链路落地阶段。现阶段的重点是在不偏离规格的前提下，把公开仓库来源、只读分析链路、显式 Planner 与 wiki 沉淀主路径逐步跑通。
 
 ## 当前重点
 
@@ -104,6 +104,13 @@ Claw Agent 是一个以学习 Agent 框架为主要目标、同时保持真实�
 - `RepoReadService` 会把快照信息回写到 `RepoSource.default_branch`、`last_snapshot_commit`、`last_snapshot_at` 与 `last_snapshot_status`
 - 当前 repo-read provider 先以 GitHub 托管的公开仓库为默认实现落地，便于后续继续扩展其他公开 Git host
 - 仓库脚本执行、依赖安装和写回路径在 repo-read 层会被显式拒绝
+
+当前已继续完成 `Phase 2 / P2.3`：
+
+- `services/backend/app/task_types/repo_insight/` 已提供面向主任务类型的 `RepoInsightPlanner`
+- Planner 当前会读取 repo snapshot、顶层目录条目与 `focus_scope`，并用 LangChain 的结构化输出抽象生成可展示 `TaskPlan`
+- 后端已开放 `POST /tasks/{task_id}/plan/regenerate`，允许在计划确认前重生成当前草案，并把 `TaskPlan.version` 与审批快照版本同步递增
+- 已确认计划不会被该接口静默覆盖，只有 `awaiting_plan_confirmation` 且存在待处理计划确认审批时才允许重生成
 
 当前默认技术方向：
 
