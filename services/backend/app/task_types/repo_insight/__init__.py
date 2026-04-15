@@ -1,3 +1,8 @@
+from app.task_types.repo_insight.executor import (
+    RepoInsightExecutionResult,
+    RepoInsightExecutor,
+    RepoInsightToolTrace,
+)
 from app.task_types.repo_insight.planner import (
     RepoInsightPlanDraft,
     RepoInsightPlanner,
@@ -6,8 +11,11 @@ from app.task_types.repo_insight.planner import (
 )
 
 __all__ = [
+    "RepoInsightExecutionResult",
+    "RepoInsightExecutor",
     "RepoInsightPlanDraft",
     "RepoInsightPlanner",
     "RepoInsightPlannerInput",
     "RepoInsightPlannerInputError",
+    "RepoInsightToolTrace",
 ]

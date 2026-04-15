@@ -1,4 +1,8 @@
 from app.application.errors import ApplicationError
+from app.application.task_results import (
+    TaskExecutionRun,
+    TaskResultApplicationService,
+)
 from app.application.tools import (
     CreateToolCommand,
     ToolApplicationService,
@@ -21,7 +25,9 @@ __all__ = [
     "CreateTaskCommand",
     "CreateTaskResult",
     "CreateToolCommand",
+    "TaskExecutionRun",
     "TaskApplicationService",
+    "TaskResultApplicationService",
     "TaskSnapshot",
     "ToolApplicationService",
     "ToolHealthCheckSnapshot",

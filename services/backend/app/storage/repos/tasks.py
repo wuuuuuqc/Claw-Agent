@@ -13,6 +13,21 @@ class TaskRepository(SqlAlchemyRepository[Task]):
         statement = select(Task).where(Task.workspace_id == workspace_id)
         return list(self.session.scalars(statement))
 
+    def list_by_status(
+        self,
+        status: str,
+        *,
+        limit: int | None = None,
+    ) -> list[Task]:
+        statement = (
+            select(Task)
+            .where(Task.status == status)
+            .order_by(Task.created_at.asc())
+        )
+        if limit is not None:
+            statement = statement.limit(limit)
+        return list(self.session.scalars(statement))
+
 
 class TaskPlanRepository(SqlAlchemyRepository[TaskPlan]):
     model = TaskPlan

@@ -10,11 +10,17 @@ from app.api.routes.task_events import router as task_events_router
 from app.api.routes.tasks import router as tasks_router
 from app.api.routes.tools import router as tools_router
 from app.application import ApplicationError
+from app.application.task_results import TaskResultApplicationService
 from app.config import get_settings
 from app.events import TaskEventBroker, TaskEventService
 from app.repo_read import GitHubRepoReadProvider, RepoReadService
 from app.repo_sources.validation import HttpPublicRepoUrlValidator
-from app.runtime import TaskPlanningRuntime, TaskRouter, TaskStateMachine
+from app.runtime import (
+    TaskExecutionRuntime,
+    TaskPlanningRuntime,
+    TaskRouter,
+    TaskStateMachine,
+)
 from app.storage import StorageRuntime, create_storage_runtime
 from app.tools import ToolHealthChecker
 
@@ -42,9 +48,18 @@ def create_api_app(
     app.state.task_planning_runtime = TaskPlanningRuntime(
         repo_read_service=app.state.repo_read_service,
     )
+    app.state.task_execution_runtime = TaskExecutionRuntime(
+        repo_read_service=app.state.repo_read_service,
+    )
     app.state.task_event_service = TaskEventService(
         storage=resolved_storage,
         broker=TaskEventBroker(),
+    )
+    app.state.task_result_service = TaskResultApplicationService(
+        storage=resolved_storage,
+        execution_runtime=app.state.task_execution_runtime,
+        state_machine=app.state.task_state_machine,
+        event_service=app.state.task_event_service,
     )
     app.state.tool_health_checker = ToolHealthChecker()
     app.state.public_repo_url_validator = HttpPublicRepoUrlValidator()

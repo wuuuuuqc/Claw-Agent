@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.storage import StorageRuntime
 from app.storage.models import Workspace
 from app.storage.repos import WorkspaceRepository
+from app.worker import run_worker
 
 
 def create_workspace(storage: StorageRuntime) -> Workspace:
@@ -203,3 +205,82 @@ def test_confirmed_plan_cannot_be_regenerated(
     regenerate_response = client.post(f"/tasks/{task_id}/plan/regenerate")
     assert regenerate_response.status_code == 409
     assert regenerate_response.json()["error"]["code"] == "plan_regeneration_not_allowed"
+
+
+def test_worker_executes_confirmed_repo_insight_task_and_persists_result(
+    app: FastAPI,
+    client: TestClient,
+    storage: StorageRuntime,
+) -> None:
+    workspace = create_workspace(storage)
+    create_response = client.post(
+        "/tasks",
+        json={
+            "workspace_id": workspace.id,
+            "goal": "Explain this open source repository and prepare wiki-ready notes.",
+            "input_payload": {
+                "git_url": "https://github.com/example/project",
+                "focus_scope": ["architecture", "entry_points"],
+            },
+        },
+    )
+    task_id = create_response.json()["task"]["id"]
+    task_detail_response = client.get(f"/tasks/{task_id}")
+    approval_id = task_detail_response.json()["blocking_approval"]["id"]
+
+    resolve_response = client.post(
+        f"/approvals/{approval_id}/resolve",
+        json={"resolution": "approved"},
+    )
+    assert resolve_response.status_code == 200
+    assert resolve_response.json()["task_status_after_resolution"] == "executing"
+    assert resolve_response.json()["next_step"] == "worker_resume"
+
+    processed_count = run_worker(
+        once=True,
+        task_result_service=app.state.task_result_service,
+    )
+    assert processed_count == 1
+
+    refreshed_task_response = client.get(f"/tasks/{task_id}")
+    assert refreshed_task_response.status_code == 200
+    payload = refreshed_task_response.json()
+    assert payload["task"]["status"] == "completed"
+    assert payload["latest_result"]["summary"].startswith("Reviewed `main`")
+    assert payload["latest_result"]["result_payload"]["snapshot"]["commit_sha"] == (
+        "abc123def456"
+    )
+    assert payload["latest_result"]["result_payload"]["focus_scope"] == [
+        "architecture",
+        "entry_points",
+    ]
+    assert payload["latest_result"]["result_payload"]["source_summary"] == {
+        "root_entry_count": 4,
+        "inspected_file_count": 2,
+    }
+    assert "## Key Findings" in payload["latest_result"]["rendered_markdown"]
+
+    events_response = client.get(f"/tasks/{task_id}/events")
+    assert events_response.status_code == 200
+    event_types = [event["event_type"] for event in events_response.json()["events"]]
+    assert event_types == [
+        "task_started",
+        "task_type_selected",
+        "plan_created",
+        "approval_requested",
+        "approval_resolved",
+        "plan_confirmed",
+        "tool_call_requested",
+        "tool_call_started",
+        "tool_call_finished",
+        "tool_call_requested",
+        "tool_call_started",
+        "tool_call_finished",
+        "tool_call_requested",
+        "tool_call_started",
+        "tool_call_finished",
+        "tool_call_requested",
+        "tool_call_started",
+        "tool_call_finished",
+        "task_completed",
+    ]

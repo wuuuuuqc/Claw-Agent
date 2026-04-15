@@ -4,7 +4,10 @@ import argparse
 import logging
 import time
 
+from app.application.task_results import TaskResultApplicationService
+from app.bootstrap import create_api_app
 from app.config import get_settings
+from app.storage import StorageRuntime
 
 
 LOGGER = logging.getLogger("claw.backend.worker")
@@ -17,28 +20,52 @@ def configure_logging() -> None:
     )
 
 
-def run_worker(once: bool) -> None:
-    settings = get_settings()
+def run_worker(
+    once: bool,
+    *,
+    settings=None,
+    storage: StorageRuntime | None = None,
+    task_result_service: TaskResultApplicationService | None = None,
+) -> int:
+    resolved_settings = settings or get_settings()
+    resolved_task_result_service = task_result_service
+    if resolved_task_result_service is None:
+        app = create_api_app(
+            settings=resolved_settings,
+            storage=storage,
+        )
+        resolved_task_result_service = app.state.task_result_service
+
     LOGGER.info(
         "Worker booted",
         extra={
-            "worker_name": settings.worker_name,
-            "environment": settings.app_env,
+            "worker_name": resolved_settings.worker_name,
+            "environment": resolved_settings.app_env,
         },
     )
     print(
-        f"Worker booted: name={settings.worker_name} env={settings.app_env} "
-        f"version={settings.app_version}"
+        f"Worker booted: name={resolved_settings.worker_name} env={resolved_settings.app_env} "
+        f"version={resolved_settings.app_version}"
     )
+    processed_count = resolved_task_result_service.execute_ready_tasks()
+    LOGGER.info("Worker processed ready tasks", extra={"processed_count": processed_count})
+    print(f"Worker processed ready tasks: count={processed_count}")
     if once:
-        return
+        return processed_count
 
     LOGGER.info("Worker entering idle loop")
     try:
         while True:
+            processed_count = resolved_task_result_service.execute_ready_tasks()
+            if processed_count:
+                LOGGER.info(
+                    "Worker processed ready tasks",
+                    extra={"processed_count": processed_count},
+                )
             time.sleep(60)
     except KeyboardInterrupt:
         LOGGER.info("Worker stopped by keyboard interrupt")
+    return 0
 
 
 def main() -> int:
@@ -57,4 +84,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-

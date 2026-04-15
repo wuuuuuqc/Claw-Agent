@@ -577,7 +577,7 @@ class TaskApplicationService:
                             ),
                         )
                     )
-                    next_step = "execution_pending"
+                    next_step = "worker_resume"
                 else:
                     current_plan.status = "rejected"
                     self.state_machine.reject_plan(task)

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from app.storage.models import Task
+from app.storage.models.base import utc_now
 
 
 class InvalidTaskTransitionError(RuntimeError):
@@ -41,6 +42,23 @@ class TaskStateMachine:
             to_status="cancelled",
         )
         task.blocking_approval_id = None
+
+    def complete_task(self, task: Task, *, result_id: str) -> None:
+        self._transition(
+            task,
+            from_statuses={"executing"},
+            to_status="completed",
+        )
+        task.result_id = result_id
+        task.completed_at = utc_now()
+
+    def fail_task(self, task: Task) -> None:
+        self._transition(
+            task,
+            from_statuses={"executing"},
+            to_status="failed",
+        )
+        task.failed_at = utc_now()
 
     def _transition(
         self,

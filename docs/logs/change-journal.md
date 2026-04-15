@@ -658,3 +658,38 @@
   - 本次改动把 `repo_insight` 规划从通用默认草案提升为任务类型专属 Planner，并通过 LangChain 的结构化输出抽象生成 `TaskPlan`
   - 为避免新建 `RepoSource` 尚未提交时 planner 读不到上下文，本次补充了可直接消费当前 `repo_source` 记录的 repo-read 路径，保持单请求创建任务即可生成计划草案
   - 当前 `POST /tasks/{task_id}/plan/regenerate` 只允许在 `awaiting_plan_confirmation` 且审批仍为待处理时调用；成功后递增 `TaskPlan.version` 并同步刷新审批快照版本，已确认计划不会被静默覆盖
+
+### Entry 028
+
+- 目标：完成 Phase 2 / P2.4，为 `repo_insight` 建立最小 Executor、执行期结果落库与 worker 处理闭环
+- 涉及文件：
+  - `README.md`
+  - `services/backend/README.md`
+  - `docs/plans/claw-agent-v1-implementation-plan.md`
+  - `docs/logs/change-journal.md`
+  - `services/backend/app/application/__init__.py`
+  - `services/backend/app/application/task_results.py`
+  - `services/backend/app/application/tasks.py`
+  - `services/backend/app/bootstrap.py`
+  - `services/backend/app/runtime/__init__.py`
+  - `services/backend/app/runtime/execution_graph.py`
+  - `services/backend/app/runtime/state_machine.py`
+  - `services/backend/app/storage/repos/tasks.py`
+  - `services/backend/app/task_types/repo_insight/__init__.py`
+  - `services/backend/app/task_types/repo_insight/executor.py`
+  - `services/backend/app/worker.py`
+  - `services/backend/tests/conftest.py`
+  - `services/backend/tests/test_tasks_api.py`
+- Git 状态：
+  - 当前分支：`main`
+  - 当前仓库最近检查点：`3a8e3e0`
+  - 本次改动属于 Phase 2 / P2.4 的最小执行闭环落地，尚未创建新的提交检查点
+- 回滚方式：
+  - 在尚未创建提交前，如需回滚本次改动，删除 `services/backend/app/application/task_results.py`、`services/backend/app/runtime/execution_graph.py` 与 `services/backend/app/task_types/repo_insight/executor.py`
+  - 将 `services/backend/app/application/__init__.py`、`services/backend/app/application/tasks.py`、`services/backend/app/bootstrap.py`、`services/backend/app/runtime/__init__.py`、`services/backend/app/runtime/state_machine.py`、`services/backend/app/storage/repos/tasks.py`、`services/backend/app/task_types/repo_insight/__init__.py`、`services/backend/app/worker.py`、`services/backend/tests/conftest.py` 与 `services/backend/tests/test_tasks_api.py` 恢复到不包含执行期结果落库与 worker 处理逻辑的上一版本
+  - 将 `README.md`、`services/backend/README.md` 与 `docs/plans/claw-agent-v1-implementation-plan.md` 恢复到不包含 P2.4 描述的上一版本，并删除本条 journal 记录
+  - 在后续创建提交后，优先使用 `git revert <commit>` 回滚，不要使用 `git reset --hard`
+- 说明：
+  - 本次改动把 `repo_insight` 从“确认计划后进入执行态骨架”推进为“可由 worker 真正处理并产出结果”的最小闭环
+  - 当前执行器只使用 `repo_read` 做只读分析，重点产出 snapshot 信息、根目录概览、代表性文件摘录与 wiki-ready findings，不引入仓库写回或脚本执行
+  - `TaskResultApplicationService` 当前会为每个 tool trace 追加 `tool_call_requested / started / finished` 事件，并在成功后写入 `TaskResult`、追加 `task_completed`，失败时追加 `task_failed`

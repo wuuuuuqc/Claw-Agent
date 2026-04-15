@@ -6,6 +6,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from app.application.task_results import TaskResultApplicationService
 from app.bootstrap import create_api_app
 from app.config import Settings
 from app.repo_read import RepoReadService
@@ -15,6 +16,7 @@ from app.repo_sources.validation import (
     HttpPublicRepoUrlValidator,
     RepoSourceNotPublicError,
 )
+from app.runtime import TaskExecutionRuntime, TaskPlanningRuntime
 from app.storage import StorageRuntime, create_storage_runtime
 
 
@@ -94,8 +96,17 @@ def app(storage: StorageRuntime) -> FastAPI:
         storage=storage,
         providers=[FakeRepoReadProvider()],
     )
-    app.state.task_planning_runtime = app.state.task_planning_runtime.__class__(
+    app.state.task_planning_runtime = TaskPlanningRuntime(
         repo_read_service=app.state.repo_read_service,
+    )
+    app.state.task_execution_runtime = TaskExecutionRuntime(
+        repo_read_service=app.state.repo_read_service,
+    )
+    app.state.task_result_service = TaskResultApplicationService(
+        storage=storage,
+        execution_runtime=app.state.task_execution_runtime,
+        state_machine=app.state.task_state_machine,
+        event_service=app.state.task_event_service,
     )
     return app
 

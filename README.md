@@ -112,6 +112,13 @@ Claw Agent 是一个以学习 Agent 框架为主要目标、同时保持真实�
 - 后端已开放 `POST /tasks/{task_id}/plan/regenerate`，允许在计划确认前重生成当前草案，并把 `TaskPlan.version` 与审批快照版本同步递增
 - 已确认计划不会被该接口静默覆盖，只有 `awaiting_plan_confirmation` 且存在待处理计划确认审批时才允许重生成
 
+当前已继续完成 `Phase 2 / P2.4`：
+
+- `services/backend/app/task_types/repo_insight/executor.py` 已提供最小只读执行器，会读取 repo snapshot、根目录和代表性文件，生成结构化 `TaskResult`
+- `services/backend/app/application/task_results.py` 已把执行期结果落库、执行事件记录和任务终态推进收拢为独立应用层
+- `services/backend/.venv/Scripts/python -m app.worker --once` 现在不再只是启动检查，而是会处理处于 `executing` 的任务并写出分析结果
+- 当前主链路已经可以跑通“创建任务 -> 计划确认 -> worker 执行 -> 任务完成 -> 结果可读”的最小闭环
+
 当前默认技术方向：
 
 - 运行时编排优先使用 LangGraph
