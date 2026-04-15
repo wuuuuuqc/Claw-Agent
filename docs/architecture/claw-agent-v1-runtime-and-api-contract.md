@@ -414,6 +414,11 @@ V1 默认不允许“静默改写用户显式 task_type”。
 
 默认语义如下：
 
+- 批准 `wiki_apply`
+  - wiki proposal 记为 `applied`
+  - 写入或更新 `WikiPage`
+  - 追加 `WikiRevision`
+  - 任务进入 `completed`
 - 拒绝 `plan_confirmation`
   - 任务进入 `cancelled`
 - 拒绝 `tool_action`

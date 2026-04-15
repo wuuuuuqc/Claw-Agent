@@ -693,3 +693,37 @@
   - 本次改动把 `repo_insight` 从“确认计划后进入执行态骨架”推进为“可由 worker 真正处理并产出结果”的最小闭环
   - 当前执行器只使用 `repo_read` 做只读分析，重点产出 snapshot 信息、根目录概览、代表性文件摘录与 wiki-ready findings，不引入仓库写回或脚本执行
   - `TaskResultApplicationService` 当前会为每个 tool trace 追加 `tool_call_requested / started / finished` 事件，并在成功后写入 `TaskResult`、追加 `task_completed`，失败时追加 `task_failed`
+
+### Entry 029
+
+- 目标：完成 Phase 2 / P2.5，把 `repo_insight` 结果接入 wiki proposal、审批与 wiki revision 写入流
+- 涉及文件：
+  - `README.md`
+  - `services/backend/README.md`
+  - `docs/architecture/claw-agent-v1-runtime-and-api-contract.md`
+  - `docs/plans/claw-agent-v1-implementation-plan.md`
+  - `docs/logs/change-journal.md`
+  - `services/backend/app/api/routes/wiki.py`
+  - `services/backend/app/application/tasks.py`
+  - `services/backend/app/application/task_results.py`
+  - `services/backend/app/application/wiki.py`
+  - `services/backend/app/bootstrap.py`
+  - `services/backend/app/knowledge/__init__.py`
+  - `services/backend/app/knowledge/wiki.py`
+  - `services/backend/app/runtime/state_machine.py`
+  - `services/backend/app/storage/repos/wiki.py`
+  - `services/backend/tests/conftest.py`
+  - `services/backend/tests/test_tasks_api.py`
+- Git 状态：
+  - 当前分支：`main`
+  - 当前仓库最近检查点：`7a170b8`
+  - 本次改动属于 Phase 2 / P2.5 的 wiki proposal 流落地，尚未创建新的提交检查点
+- 回滚方式：
+  - 在尚未创建提交前，如需回滚本次改动，删除 `services/backend/app/api/routes/wiki.py`、`services/backend/app/application/wiki.py` 与 `services/backend/app/knowledge/`
+  - 将 `services/backend/app/application/tasks.py`、`services/backend/app/application/task_results.py`、`services/backend/app/bootstrap.py`、`services/backend/app/runtime/state_machine.py`、`services/backend/app/storage/repos/wiki.py`、`services/backend/tests/conftest.py` 与 `services/backend/tests/test_tasks_api.py` 恢复到不包含 wiki proposal 确认流的上一版本
+  - 将 `README.md`、`services/backend/README.md`、`docs/architecture/claw-agent-v1-runtime-and-api-contract.md` 与 `docs/plans/claw-agent-v1-implementation-plan.md` 恢复到不包含 P2.5 描述的上一版本，并删除本条 journal 记录
+  - 在后续创建提交后，优先使用 `git revert <commit>` 回滚，不要使用 `git reset --hard`
+- 说明：
+  - 本次改动把 worker 执行后的主链路从“直接完成任务”细化为“先产出结果，再进入 wiki proposal 审批”，与系统架构中的 `awaiting_wiki_confirmation` 状态对齐
+  - 当前 repo insight 结果默认会生成 wiki proposal，proposal 内容直接承接执行阶段生成的 Markdown 结果，并通过 `wiki_apply` 审批进入写页 / 拒绝 / 跳过三条路径
+  - 批准 proposal 时会写入或更新 `WikiPage` 并追加 `WikiRevision`；拒绝或跳过 proposal 时任务仍进入 `completed`，不会被视为失败

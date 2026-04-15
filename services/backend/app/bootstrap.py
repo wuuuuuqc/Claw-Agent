@@ -9,10 +9,12 @@ from app.api.routes.repo_sources import router as repo_sources_router
 from app.api.routes.task_events import router as task_events_router
 from app.api.routes.tasks import router as tasks_router
 from app.api.routes.tools import router as tools_router
+from app.api.routes.wiki import router as wiki_router
 from app.application import ApplicationError
 from app.application.task_results import TaskResultApplicationService
 from app.config import get_settings
 from app.events import TaskEventBroker, TaskEventService
+from app.knowledge import WikiKnowledgeService
 from app.repo_read import GitHubRepoReadProvider, RepoReadService
 from app.repo_sources.validation import HttpPublicRepoUrlValidator
 from app.runtime import (
@@ -60,6 +62,7 @@ def create_api_app(
         execution_runtime=app.state.task_execution_runtime,
         state_machine=app.state.task_state_machine,
         event_service=app.state.task_event_service,
+        knowledge_service=WikiKnowledgeService(),
     )
     app.state.tool_health_checker = ToolHealthChecker()
     app.state.public_repo_url_validator = HttpPublicRepoUrlValidator()
@@ -88,4 +91,5 @@ def create_api_app(
     app.include_router(task_events_router)
     app.include_router(tools_router)
     app.include_router(approvals_router)
+    app.include_router(wiki_router)
     return app

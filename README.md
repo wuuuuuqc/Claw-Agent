@@ -119,6 +119,13 @@ Claw Agent 是一个以学习 Agent 框架为主要目标、同时保持真实�
 - `services/backend/.venv/Scripts/python -m app.worker --once` 现在不再只是启动检查，而是会处理处于 `executing` 的任务并写出分析结果
 - 当前主链路已经可以跑通“创建任务 -> 计划确认 -> worker 执行 -> 任务完成 -> 结果可读”的最小闭环
 
+当前已继续完成 `Phase 2 / P2.5`：
+
+- worker 在执行完 `repo_insight` 后会生成 `WikiProposal` 和 `wiki_apply` 审批，把任务推进到 `awaiting_wiki_confirmation`
+- 现有 `POST /approvals/{approval_id}/resolve` 已支持对 wiki proposal 做 `approved`、`rejected`、`skipped` 处理
+- 批准 proposal 会写入或更新 `WikiPage` 并追加 `WikiRevision`；拒绝 proposal 不会导致任务失败
+- 后端已开放 `GET /wiki-proposals/{proposal_id}`、`GET /wiki-pages/{page_id}` 与 `GET /workspaces/{workspace_id}/wiki-pages`
+
 当前默认技术方向：
 
 - 运行时编排优先使用 LangGraph

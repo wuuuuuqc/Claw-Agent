@@ -60,6 +60,23 @@ class TaskStateMachine:
         )
         task.failed_at = utc_now()
 
+    def await_wiki_confirmation(self, task: Task, *, approval_id: str) -> None:
+        self._transition(
+            task,
+            from_statuses={"executing"},
+            to_status="awaiting_wiki_confirmation",
+        )
+        task.blocking_approval_id = approval_id
+
+    def complete_after_wiki(self, task: Task) -> None:
+        self._transition(
+            task,
+            from_statuses={"awaiting_wiki_confirmation"},
+            to_status="completed",
+        )
+        task.blocking_approval_id = None
+        task.completed_at = utc_now()
+
     def _transition(
         self,
         task: Task,

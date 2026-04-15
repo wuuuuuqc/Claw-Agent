@@ -13,6 +13,8 @@
 - `POST /tasks`、`GET /tasks/{task_id}`、`GET /workspaces/{workspace_id}/tasks`
 - `POST /tasks/{task_id}/plan/regenerate`
 - `GET /approvals/{approval_id}`、`POST /approvals/{approval_id}/resolve`
+- `GET /wiki-proposals/{proposal_id}`
+- `GET /wiki-pages/{page_id}`、`GET /workspaces/{workspace_id}/wiki-pages`
 - `GET /tasks/{task_id}/events`、`GET /tasks/{task_id}/events/stream`
 - `GET /tools`、`POST /tools`、`GET /tools/{tool_id}`、`PATCH /tools/{tool_id}`
 - `DELETE /tools/{tool_id}`、`POST /tools/{tool_id}/enable`、`POST /tools/{tool_id}/disable`
@@ -27,7 +29,7 @@
 
 ## 当前运行说明
 
-- 当前已进入 `Phase 2 / P2.4`，公开仓库 URL 会先被规范化为持久化 `RepoSource`，再作为 `repo_insight` 后续链路的输入起点
+- 当前已进入 `Phase 2 / P2.5`，公开仓库 URL 会先被规范化为持久化 `RepoSource`，再作为 `repo_insight` 后续链路的输入起点
 - `POST /repo-sources` 与 `POST /tasks` 共用同一套公开仓库校验与 `canonical_git_url` 去重逻辑
 - 当前只接受公开 HTTP(S) Git 仓库 URL；SSH、带凭据 URL 与本地地址会被拒绝
 - 当前 `P2.2` 已补上 repo-read 层，能读取只读仓库快照、目录与文件内容，并把快照元数据回写到 `RepoSource`
@@ -38,11 +40,13 @@
 - `POST /tasks/{task_id}/plan/regenerate` 允许在计划确认前重生成当前草案，并同步刷新 `TaskPlan.version` 与计划确认审批快照中的计划版本
 - 当前 `P2.4` 已补上 `repo_insight` 专属 Executor，会读取 repo snapshot、根目录与代表性文件，并产出结构化 `TaskResult` 和可读 Markdown
 - `TaskResultApplicationService` 会把执行结果落库、补齐执行期 `TaskEvent`，并把任务从 `executing` 推进到 `completed` 或 `failed`
+- 当前 `P2.5` 已补上 wiki proposal 流：worker 执行后会创建 `WikiProposal` 和 `wiki_apply` 审批，把任务推进到 `awaiting_wiki_confirmation`
+- 批准 wiki proposal 会写入或更新 `WikiPage` 并追加 `WikiRevision`；拒绝或跳过 proposal 不会导致任务失败，任务仍会进入 `completed`
 - 任务创建与计划审批链路会落库并暴露统一 `TaskEvent` 包络，可通过 replay API 与 SSE API 观察
 - 当前 SSE 骨架会在短暂空闲后结束，后续前端可基于最近 `sequence_no` 继续订阅
 - 工具定义已具备最小 CRUD、启停与健康检查骨架；当前健康检查只做配置级连通性模拟，不接真实 MCP 或外部执行
 - 工具相关响应不会回显 `secret_ref`，只暴露前端可见摘要字段与健康检查结果
-- 计划被批准后，任务会进入 `executing`，随后由 worker 处理并写出最小分析结果；更复杂的 wiki 建议流会在后续 `P2.5+` 工作包继续接上
+- 计划被批准后，任务会进入 `executing`，由 worker 处理并写出分析结果；如结果具有沉淀价值，会继续进入 wiki proposal 确认流
 
 ## 本地启动
 

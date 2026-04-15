@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 from app.application.task_results import TaskResultApplicationService
 from app.bootstrap import create_api_app
 from app.config import Settings
+from app.knowledge import WikiKnowledgeService
 from app.repo_read import RepoReadService
 from app.repo_read.models import RepoDirectoryEntry, RepoFileContent, RepoSnapshot
 from app.repo_read.provider import RepoReadProvider
@@ -107,6 +108,7 @@ def app(storage: StorageRuntime) -> FastAPI:
         execution_runtime=app.state.task_execution_runtime,
         state_machine=app.state.task_state_machine,
         event_service=app.state.task_event_service,
+        knowledge_service=WikiKnowledgeService(),
     )
     return app
 

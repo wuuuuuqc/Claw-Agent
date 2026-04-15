@@ -18,6 +18,8 @@ from app.storage.models import (
     TaskEvent,
     TaskPlan,
     TaskResult,
+    WikiPage,
+    WikiRevision,
 )
 from app.storage.models.base import utc_now
 from app.storage.repos import (
@@ -25,7 +27,9 @@ from app.storage.repos import (
     TaskPlanRepository,
     TaskRepository,
     TaskResultRepository,
+    WikiPageRepository,
     WikiProposalRepository,
+    WikiRevisionRepository,
     WorkspaceRepository,
 )
 
@@ -477,6 +481,9 @@ class TaskApplicationService:
             approval_repo = ApprovalRequestRepository(session)
             task_repo = TaskRepository(session)
             task_plan_repo = TaskPlanRepository(session)
+            wiki_proposal_repo = WikiProposalRepository(session)
+            wiki_page_repo = WikiPageRepository(session)
+            wiki_revision_repo = WikiRevisionRepository(session)
 
             approval = approval_repo.get(approval_id)
             if approval is None:
@@ -599,9 +606,98 @@ class TaskApplicationService:
                         )
                     )
                     next_step = "task_cancelled"
+            elif approval.approval_kind == "wiki_apply":
+                wiki_proposal = wiki_proposal_repo.get(approval.target_id)
+                if (
+                    task.status != "awaiting_wiki_confirmation"
+                    or wiki_proposal is None
+                    or wiki_proposal.task_id != task.id
+                ):
+                    raise ApprovalResolutionInvalidError(
+                        "The current task is not waiting for wiki confirmation.",
+                        details={
+                            "task_id": task.id,
+                            "task_status": task.status,
+                            "approval_id": approval.id,
+                        },
+                    )
+
+                wiki_proposal.resolved_at = approval.resolved_at
+                if command.resolution == "approved":
+                    if wiki_proposal.target_page_id is not None:
+                        wiki_page = wiki_page_repo.get(wiki_proposal.target_page_id)
+                    else:
+                        wiki_page = None
+
+                    if wiki_page is None:
+                        wiki_page = wiki_page_repo.add(
+                            WikiPage(
+                                workspace_id=task.workspace_id,
+                                title=wiki_proposal.proposed_title,
+                                content=wiki_proposal.proposed_content,
+                                source_task_id=task.id,
+                            )
+                        )
+                    else:
+                        wiki_page.title = wiki_proposal.proposed_title
+                        wiki_page.content = wiki_proposal.proposed_content
+                        wiki_page.source_task_id = task.id
+
+                    wiki_revision_repo.add(
+                        WikiRevision(
+                            page_id=wiki_page.id,
+                            content=wiki_proposal.proposed_content,
+                            source_task_id=task.id,
+                            editor_kind="agent",
+                        )
+                    )
+                    wiki_proposal.target_page_id = wiki_page.id
+                    wiki_proposal.status = "applied"
+                    recorded_events.append(
+                        self.event_service.record_event(
+                            session=session,
+                            record=TaskEventRecord(
+                                task_id=task.id,
+                                event_type="wiki_update_applied",
+                                phase="knowledge",
+                                summary="Wiki proposal applied.",
+                                payload={
+                                    "proposal_id": wiki_proposal.id,
+                                    "page_id": wiki_page.id,
+                                    "change_kind": wiki_proposal.change_kind,
+                                },
+                                correlation_id=f"proposal:{wiki_proposal.id}",
+                            ),
+                        )
+                    )
+                elif command.resolution == "rejected":
+                    wiki_proposal.status = "rejected"
+                else:
+                    wiki_proposal.status = "skipped"
+
+                self.state_machine.complete_after_wiki(task)
+                recorded_events.append(
+                    self.event_service.record_event(
+                        session=session,
+                        record=TaskEventRecord(
+                            task_id=task.id,
+                            event_type="task_completed",
+                            phase="knowledge",
+                            summary="Task completed.",
+                            payload={
+                                "result_id": task.result_id,
+                                "final_status": "completed",
+                                "wiki_proposal_id": wiki_proposal.id,
+                                "wiki_resolution": command.resolution,
+                            },
+                            correlation_id=f"task:{task.id}",
+                        ),
+                    )
+                )
+                next_step = "task_completed"
             else:
                 raise ApprovalResolutionInvalidError(
-                    "Only plan confirmation approvals are supported in the current phase.",
+                    "The approval kind is not supported in the current phase.",
                     details={
                         "approval_id": approval.id,
                         "approval_kind": approval.approval_kind,

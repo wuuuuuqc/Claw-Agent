@@ -13,6 +13,17 @@ class WikiPageRepository(SqlAlchemyRepository[WikiPage]):
         statement = select(WikiPage).where(WikiPage.workspace_id == workspace_id)
         return list(self.session.scalars(statement))
 
+    def find_by_workspace_and_title(
+        self,
+        workspace_id: str,
+        title: str,
+    ) -> WikiPage | None:
+        statement = select(WikiPage).where(
+            WikiPage.workspace_id == workspace_id,
+            WikiPage.title == title,
+        )
+        return self.session.scalar(statement)
+
 
 class WikiRevisionRepository(SqlAlchemyRepository[WikiRevision]):
     model = WikiRevision
