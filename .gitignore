@@ -4,5 +4,7 @@ __pycache__/
 *.pyo
 *.pyd
 *.egg-info/
+node_modules/
+dist/
 .venv/
 services/backend/.venv/

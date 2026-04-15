@@ -977,12 +977,12 @@
 | 阶段 | 工作包总数 | 已完成 | 进行中 | 进度 |
 | --- | --- | --- | --- | --- |
 | Phase 0 | 4 | 4 | 0 | 100% |
-| Phase 1 | 6 | 1 | 0 | 17% |
+| Phase 1 | 6 | 2 | 0 | 33% |
 | Phase 2 | 6 | 0 | 0 | 0% |
 | Phase 3 | 5 | 0 | 0 | 0% |
 | Phase 4 | 3 | 0 | 0 | 0% |
 | Phase 5 | 3 | 0 | 0 | 0% |
-| 总计 | 27 | 5 | 0 | 19% |
+| 总计 | 27 | 6 | 0 | 22% |
 
 ### Phase 0：任务完成情况
 
@@ -998,7 +998,7 @@
 | 任务编号 | 任务名称 | 状态 | 完成日期 | 证据 / 备注 |
 | --- | --- | --- | --- | --- |
 | P1.1 | 后端工程骨架 | [x] | 2026-04-15 | `services/backend/` 已提供 FastAPI API 入口、`GET /healthz`、worker 入口与本地启动说明；已通过 `python scripts/validate_harness.py`、`services/backend/.venv/Scripts/python -m pytest services/backend/tests`、真实 `uvicorn` 启动与 `services/backend/.venv/Scripts/python -m app.worker --once` 验证 |
-| P1.2 | 前端工程骨架 | [ ] |  |  |
+| P1.2 | 前端工程骨架 | [x] | 2026-04-15 | `apps/web/` 已提供 React + TypeScript + Vite 工程入口、Workspace / Workbench / Task / Wiki / Tool 路由壳、API 客户端骨架与 SSE 订阅入口；已通过 `npm.cmd install`、`npm.cmd run build`，并通过 `vite preview` 对 `/`、`/workspaces`、`/tasks/demo-task`、`/wiki`、`/tools` 的 HTTP 200 冒烟验证 |
 | P1.3 | 数据模型骨架 | [ ] |  |  |
 | P1.4 | 任务创建、路由与状态机骨架 | [ ] |  |  |
 | P1.5 | 事件包络、回放与 SSE 骨架 | [ ] |  |  |

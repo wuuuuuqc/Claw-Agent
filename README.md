@@ -2,7 +2,7 @@
 
 Claw Agent 是一个以学习 Agent 框架为主要目标、同时保持真实可用性的自托管 Web Agent 项目。
 
-当前仓库仍处于“从规格到落地实现之前”的阶段。现阶段的重点不是铺满实现脚手架，而是先把产品范围、系统边界和仓库级 Harness 建稳。
+当前仓库已从规格收敛进入 `Phase 1` 的平台基础骨架落地阶段。现阶段的重点是在不偏离规格的前提下，把前后端最小工程、事件、审批和任务骨架逐步跑通。
 
 ## 当前重点
 
@@ -53,13 +53,17 @@ Claw Agent 是一个以学习 Agent 框架为主要目标、同时保持真实�
 - `docs/architecture/`：仓库级 harness 设计基线与后续系统架构文档
 - `docs/plans/`：可执行计划与演进路线
 - `docs/logs/`：重要改动与回滚线索日志
+- `apps/web/`：前端最小工程骨架、基础路由壳、API 客户端与 SSE 入口
 - `services/backend/`：后端最小工程骨架、FastAPI 入口与 worker 入口
 - `skills/`：项目级 repo-local skills
 - `scripts/`：仓库级校验脚本与辅助工具
 
 ## 当前实现起点
 
-当前已进入 `Phase 1 / P1.1`，后端最小工程骨架从 `services/backend/` 起步。
+当前已完成 `Phase 1 / P1.1` 与 `Phase 1 / P1.2`：
+
+- `services/backend/` 提供后端最小工程骨架、FastAPI API 入口与 worker 入口
+- `apps/web/` 提供前端最小工程骨架、基础路由壳、API 客户端与 SSE 订阅入口
 
 当前默认技术方向：
 
@@ -70,8 +74,10 @@ Claw Agent 是一个以学习 Agent 框架为主要目标、同时保持真实�
 
 1. `py -3.11 -m venv services/backend/.venv`
 2. `services/backend/.venv/Scripts/python -m pip install -e "services/backend[dev]"`
-3. `services/backend/.venv/Scripts/python -m uvicorn app.api.main:app --app-dir services/backend`
-4. `services/backend/.venv/Scripts/python -m app.worker --once`
+3. `npm.cmd --prefix apps/web install`
+4. `services/backend/.venv/Scripts/python -m uvicorn app.api.main:app --app-dir services/backend`
+5. `npm.cmd --prefix apps/web run dev -- --host 127.0.0.1 --port 5173`
+6. `services/backend/.venv/Scripts/python -m app.worker --once`
 
 ## 当前非目标
 

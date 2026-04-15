@@ -416,3 +416,34 @@
 - 说明：
   - 本次改动将 LangGraph 设为运行时编排优先方向，将 LangChain 设为模型、工具、Prompt 与结构化输出抽象的优先方向
   - 同时明确 API、事件、审批与存储合同仍应保持仓库自有边界，不被具体框架内部类型污染
+
+### Entry 020
+
+- 目标：完成 Phase 1 / P1.2，创建 `apps/web` 前端最小工程骨架、基础路由壳、API 客户端与 SSE 订阅入口，并同步仓库入口文档到早期实现阶段
+- 涉及文件：
+  - `.gitignore`
+  - `README.md`
+  - `AGENTS.md`
+  - `docs/architecture/repo-harness-architecture.md`
+  - `docs/plans/repo-harness-improvement-plan.md`
+  - `docs/plans/claw-agent-v1-implementation-plan.md`
+  - `docs/logs/change-journal.md`
+  - `scripts/validate_harness.py`
+  - `apps/web/.env.example`
+  - `apps/web/README.md`
+  - `apps/web/index.html`
+  - `apps/web/package.json`
+  - `apps/web/package-lock.json`
+  - `apps/web/tsconfig.json`
+  - `apps/web/vite.config.ts`
+  - `apps/web/src/`
+- Git 状态：
+  - 当前分支：`main`
+  - 当前仓库最近检查点：`71c4475`
+  - 本次改动将首次引入 `apps/web/` 作为真实前端代码根目录，并把仓库入口从“实现前”更新为 “Phase 1 早期实现”
+- 回滚方式：
+  - 在尚未创建提交前，如需回滚本次改动，删除 `apps/web/` 目录，将 `README.md`、`AGENTS.md`、`docs/architecture/repo-harness-architecture.md`、`docs/plans/repo-harness-improvement-plan.md`、`docs/plans/claw-agent-v1-implementation-plan.md`、`scripts/validate_harness.py` 恢复到不引用前端骨架和早期实现阶段的上一版本，移除 `.gitignore` 中针对 Node / dist 的新增条目，并删除本条 journal 记录
+  - 在后续创建提交后，优先使用 `git revert <commit>` 回滚，不要使用 `git reset --hard`
+- 说明：
+  - 本次改动属于 Phase 1 / P1.2 的最小实现落地，不改变产品事实源、任务类型或非目标范围
+  - 已验证项包括：`npm.cmd install`、`npm.cmd run build`、`python scripts/validate_harness.py`，以及 `vite preview` 下 `/`、`/workspaces`、`/tasks/demo-task`、`/wiki`、`/tools` 的 HTTP 200 路由冒烟验证
