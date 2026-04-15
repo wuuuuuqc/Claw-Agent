@@ -1,5 +1,5 @@
 # Claw Agent V1 规格说明书
-版本：v0.2
+版本：v0.3
 状态：草案
 读者：产品 / 架构 / 实现评审
 
@@ -751,6 +751,8 @@ V1 中，工具能力默认受以下约束：
 
 - 前端：TypeScript + React
 - 后端：Python + FastAPI
+- Agent runtime 编排：LangGraph 优先
+- 模型 / 工具抽象：LangChain 优先
 - 异步执行：任务队列 + SSE 事件流
 - 数据库：PostgreSQL
 - 缓存 / 事件分发：Redis
@@ -759,8 +761,10 @@ V1 中，工具能力默认受以下约束：
 
 - 前端适合快速构建工作台形态产品
 - 后端适合承载 Planner、Executor、工具调度与风险策略
+- LangGraph 更适合承接显式 Planner + Executor、状态推进与后续审批节点
+- LangChain 更适合作为模型调用、工具接入、Prompt 组织与结构化输出的统一抽象
 - 队列和事件流适合展示任务执行生命周期
-- 技术栈足够常见，适合学习型项目逐步实现
+- 该组合更贴近当前主流 Agent 框架生态，适合学习型项目逐步实现
 
 ## 20. 验收标准
 
@@ -790,6 +794,7 @@ V1 中，工具能力默认受以下约束：
 - RAG 定位：外部 MCP 能力，不内建实现
 - skill 策略：渐进披露、按任务类型与执行阶段最小必要加载
 - 执行模式：显式计划 + 半自动执行 + 风险审批
+- Agent runtime 技术方向：LangGraph 优先，LangChain 作为基础抽象层
 - 主要知识资产：workspace wiki
 - 主入口：工作台
 - 辅助入口：任务详情页

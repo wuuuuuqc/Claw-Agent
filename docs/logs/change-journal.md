@@ -393,3 +393,26 @@
 - 说明：
   - 本次改动用于把用户新确认的协作规则写入仓库默认流程、Git skill 与实施计划维护规则
   - 该规则强调三件事必须同时成立：工作包完成、验证证据存在、独立 Git commit 已创建；journal 继续作为可读回滚索引保留
+
+### Entry 019
+
+- 目标：把 LangGraph / LangChain 收敛为当前默认技术方向，服务于后续 Runtime、Planner 与 Executor 的学习与实现
+- 涉及文件：
+  - `README.md`
+  - `AGENTS.md`
+  - `docs/specs/claw-agent-v1-spec.md`
+  - `docs/architecture/claw-agent-v1-system-architecture.md`
+  - `docs/architecture/claw-agent-v1-runtime-and-api-contract.md`
+  - `docs/architecture/claw-agent-v1-technical-study-guide.md`
+  - `docs/plans/claw-agent-v1-implementation-plan.md`
+  - `docs/logs/change-journal.md`
+- Git 状态：
+  - 当前分支：`main`
+  - 当前仓库最近检查点：`696b168`
+  - 本次改动只收敛默认技术方向，不改变 V1 产品边界、任务类型和非目标范围
+- 回滚方式：
+  - 在尚未创建提交前，如需回滚本次改动，将上述文档恢复到不包含“LangGraph-first + LangChain-first”默认技术方向的上一版本，并删除本条 journal 记录
+  - 在后续创建提交后，优先使用 `git revert <commit>` 回滚，不要使用 `git reset --hard`
+- 说明：
+  - 本次改动将 LangGraph 设为运行时编排优先方向，将 LangChain 设为模型、工具、Prompt 与结构化输出抽象的优先方向
+  - 同时明确 API、事件、审批与存储合同仍应保持仓库自有边界，不被具体框架内部类型污染

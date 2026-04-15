@@ -10,6 +10,7 @@ Claw Agent 是一个以学习 Agent 框架为主要目标、同时保持真实�
 - 以任务类型扩展为骨架的产品结构
 - 以公开 Git 项目解读与 wiki 沉淀为主场景
 - 以外部 MCP 接入的 RAG 问答为第二任务类型
+- 技术学习主线优先围绕 LangGraph 与 LangChain 组织
 
 ## 先看哪里
 
@@ -59,6 +60,11 @@ Claw Agent 是一个以学习 Agent 框架为主要目标、同时保持真实�
 ## 当前实现起点
 
 当前已进入 `Phase 1 / P1.1`，后端最小工程骨架从 `services/backend/` 起步。
+
+当前默认技术方向：
+
+- 运行时编排优先使用 LangGraph
+- 模型、工具、Prompt 与结构化输出抽象优先使用 LangChain
 
 最小本地启动路径：
 

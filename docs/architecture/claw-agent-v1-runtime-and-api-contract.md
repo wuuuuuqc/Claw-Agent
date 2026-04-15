@@ -1,7 +1,7 @@
 # Claw Agent V1 运行时与 API 合同
-版本：v0.1
+版本：v0.2
 状态：实现前合同基线
-最近更新：2026-04-14
+最近更新：2026-04-15
 读者：后端实现者 / 前端实现者 / 架构评审
 
 ## 1. 文档目的
@@ -45,6 +45,8 @@
 - 所有用户确认统一落在 `ApprovalRequest`
 - 任务详情页与工作台可复用同一任务读模型与同一事件包络
 - 运行时必须保留足够的可观察证据，支撑调试、回放和验收
+- 默认实现优先使用 LangGraph 组织运行时状态图，优先使用 LangChain 组织模型、工具、Prompt 与结构化输出
+- API、存储、事件和审批合同不得直接泄露 LangGraph / LangChain 的内部对象类型
 
 ## 4. 运行时总流程
 
@@ -564,6 +566,8 @@ data: {"event_id":"evt_003","task_id":"task_001","sequence_no":3,"event_type":"p
 
 - API 负责创建资源和处理受控交互，不直接执行业务运行时
 - worker 负责 Router、Planner、Executor 与状态推进
+- 运行时实现默认优先使用 LangGraph 编排节点与状态，但对外仍以仓库自有对象合同为准
+- 模型、工具、Prompt 与结构化输出默认优先使用 LangChain 抽象
 - `repo_insight` 若带 `git_url`，必须先完成 `RepoSource` 规范化
 - 每个任务只保留一个当前有效 `TaskPlan`
 - 所有用户确认统一落在 `ApprovalRequest`

@@ -207,6 +207,7 @@
 - 产品形态：工作空间中心的 Web Agent 工作台
 - 部署方式：单用户 / 单主要操作者自托管
 - Runtime 模型：Planner + Executor
+- Agent runtime 技术方向：LangGraph 优先组织 Router / Planner / Executor / 状态推进，LangChain 优先承载模型、工具、Prompt 与结构化输出抽象
 - 任务结构：任务类型扩展优先
 - 主任务类型：公开 Git 项目解读与 wiki 生成 / 更新建议
 - 第二任务类型：通过外部 RAG MCP 完成知识问答

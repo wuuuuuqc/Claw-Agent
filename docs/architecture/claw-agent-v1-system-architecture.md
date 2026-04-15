@@ -1,7 +1,7 @@
 # Claw Agent V1 系统架构说明
-版本：v0.1
+版本：v0.2
 状态：实现前基线
-最近更新：2026-04-14
+最近更新：2026-04-15
 读者：产品 / 架构 / 实现评审
 
 ## 目录
@@ -57,6 +57,8 @@
 - 任务类型扩展优先于工具堆叠，工具只服务于任务链路
 - 先做 `repo_insight` 纵向切片，再补 `rag_qa`
 - 先定义合同，再创建目录和脚手架
+- 运行时编排优先用 LangGraph 承载，但领域对象、状态机语义和 API / 事件合同保持框架无关
+- 模型、工具、Prompt 与结构化输出优先复用 LangChain 抽象，而不是散落在手写适配中
 - 前端只负责展示、输入、确认与回放，不直接承载规划和工具执行逻辑
 - 后端以事件流而不是临时状态拼接驱动工作台与任务详情页
 - 对仓库、工具、审批和 wiki 写入的边界采用显式约束，而不是依赖实现时自觉
@@ -103,10 +105,10 @@ V1 初始实现建议只落两个真实代码根：
 
 - `api`：HTTP/SSE 路由、请求鉴权、DTO 与 schema 暴露
 - `application`：workspace、task、wiki、tool、repo_source 的应用服务
-- `runtime`：Task Router、Planner、Executor、任务状态推进
+- `runtime`：Task Router、Planner、Executor、任务状态推进，以及 LangGraph graph / node 编排骨架
 - `task_types`：`repo_insight` 与 `rag_qa` 的任务类型定义
 - `instructions`：运行时 instruction assets，不与 repo-local skills 混名
-- `tools`：Tool Registry、MCP / 本地工具适配、连通性测试
+- `tools`：Tool Registry、MCP / 本地工具适配、连通性测试，以及对 LangChain tool 抽象的封装
 - `repo_read`：公开 Git 仓库只读快照与文件读取能力
 - `knowledge`：wiki 建议生成、确认后写入与 revision 记录
 - `risk`：动作风险 / 数据风险判断与审批决策
@@ -536,6 +538,8 @@ V1 第一批实现至少需要以下资源面：
 
 - `repo_insight` 允许用户直接粘贴 URL，但运行时必须规范化为持久化 `RepoSource`
 - 运行时相关资产在实现中统一称为 `instruction assets`，避免与 repo-local harness skills 混名
+- Runtime 编排默认采用 LangGraph-first 方向，但状态机、事件与 API 合同不直接暴露 LangGraph 内部类型
+- 模型调用、工具接入、Prompt 组织与结构化输出默认优先复用 LangChain 抽象
 - wiki 历史采用最小 `WikiRevision` 追加模型
 - `WikiProposal` 作为 wiki 建议流的主记录对象
 - V1 不单独持久化 `ToolCallRecord` 实体，任务详情页中的工具调用区块由事件流按 `tool_call:<id>` 聚合得到
