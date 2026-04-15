@@ -7,6 +7,7 @@ from fastapi import APIRouter, Request
 from pydantic import BaseModel
 
 from app.application import ApprovalResolutionCommand, TaskApplicationService
+from app.application.repo_sources import RepoSourceApplicationService
 
 
 router = APIRouter(tags=["approvals"])
@@ -27,6 +28,10 @@ def _get_task_service(request: Request) -> TaskApplicationService:
         planning_runtime=request.app.state.task_planning_runtime,
         state_machine=request.app.state.task_state_machine,
         event_service=request.app.state.task_event_service,
+        repo_source_service=RepoSourceApplicationService(
+            storage=request.app.state.storage,
+            public_repo_url_validator=request.app.state.public_repo_url_validator,
+        ),
     )
 
 

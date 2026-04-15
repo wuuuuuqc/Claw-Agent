@@ -563,3 +563,36 @@
   - 本次改动把工具定义落为显式平台资源，当前已支持最小 CRUD、启用 / 禁用与健康检查骨架，便于后续在不改 API 外形的前提下接入真实 MCP、本地注册工具或更复杂的风险策略
   - 当前健康检查只做配置级连通性模拟，优先验证 transport 与目标配置是否具备最小可用性，不提前引入真实远程调用
   - 已验证项包括：`services/backend/.venv/Scripts/python -m pytest services/backend/tests` 与 `python scripts/validate_harness.py`；其中 `test_tools_api.py` 覆盖工具创建、更新、启停、健康检查与 `secret_ref` 不出现在前端可读响应中的边界
+
+### Entry 025
+
+- 目标：完成 Phase 2 / P2.1，把公开 Git URL 规范化为持久化 RepoSource，并在进入 Planner 前完成公开仓库边界校验
+- 涉及文件：
+  - `README.md`
+  - `services/backend/README.md`
+  - `docs/architecture/claw-agent-v1-runtime-and-api-contract.md`
+  - `docs/plans/claw-agent-v1-implementation-plan.md`
+  - `docs/logs/change-journal.md`
+  - `services/backend/app/bootstrap.py`
+  - `services/backend/app/application/tasks.py`
+  - `services/backend/app/application/repo_sources.py`
+  - `services/backend/app/api/routes/repo_sources.py`
+  - `services/backend/app/api/routes/tasks.py`
+  - `services/backend/app/api/routes/approvals.py`
+  - `services/backend/app/api/routes/task_events.py`
+  - `services/backend/app/repo_sources/`
+  - `services/backend/app/storage/repos/repo_sources.py`
+  - `services/backend/tests/conftest.py`
+  - `services/backend/tests/test_repo_sources_api.py`
+  - `services/backend/tests/test_tasks_api.py`
+- Git 状态：
+  - 当前分支：`main`
+  - 当前仓库最近检查点：`fde395c`
+  - 本次改动属于 Phase 2 / P2.1 的 RepoSource 平台能力落地，不改变 V1 仅支持公开仓库、只读分析的既有产品边界
+- 回滚方式：
+  - 在尚未创建提交前，如需回滚本次改动，删除 `services/backend/app/application/repo_sources.py`、`services/backend/app/api/routes/repo_sources.py`、`services/backend/app/repo_sources/` 与 `services/backend/tests/test_repo_sources_api.py`，并将 `README.md`、`services/backend/README.md`、`docs/architecture/claw-agent-v1-runtime-and-api-contract.md`、`docs/plans/claw-agent-v1-implementation-plan.md`、`services/backend/app/bootstrap.py`、`services/backend/app/application/tasks.py`、`services/backend/app/api/routes/tasks.py`、`services/backend/app/api/routes/approvals.py`、`services/backend/app/api/routes/task_events.py`、`services/backend/app/storage/repos/repo_sources.py`、`services/backend/tests/conftest.py` 与 `services/backend/tests/test_tasks_api.py` 恢复到不包含 P2.1 的上一版本，同时删除本条 journal 记录
+  - 在后续创建提交后，优先使用 `git revert <commit>` 回滚，不要使用 `git reset --hard`
+- 说明：
+  - 本次改动把原先散落在任务创建链路中的 Git URL 规范化逻辑收拢为显式 `RepoSourceApplicationService`，并让显式 `POST /repo-sources` 与隐式 `POST /tasks` 共用同一套校验与去重规则
+  - 当前公开仓库校验骨架只接受公开 HTTP(S) Git URL；SSH、带凭据 URL、本地地址与测试中标记为私有的仓库地址会在进入 Planner 前被拒绝
+  - 已验证项包括：`services/backend/.venv/Scripts/python -m pytest services/backend/tests` 与 `python scripts/validate_harness.py`；其中 `test_repo_sources_api.py` 覆盖公开 URL 规范化去重与私有 URL 拒绝，`test_tasks_api.py` 额外覆盖私有仓库地址不会进入任务规划阶段

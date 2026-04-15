@@ -121,3 +121,28 @@ def test_rejecting_plan_confirmation_cancels_task(
     assert refreshed_task["task"]["blocking_approval_id"] is None
     assert refreshed_task["current_plan"]["status"] == "rejected"
     assert refreshed_task["blocking_approval"] is None
+
+
+def test_create_task_rejects_private_repo_url_before_planning(
+    client: TestClient,
+    storage: StorageRuntime,
+) -> None:
+    workspace = create_workspace(storage)
+
+    response = client.post(
+        "/tasks",
+        json={
+            "workspace_id": workspace.id,
+            "goal": "Explain this repository.",
+            "input_payload": {
+                "git_url": "git@github.com:example/private-project.git",
+            },
+        },
+    )
+
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "repo_source_not_public"
+
+    list_response = client.get(f"/workspaces/{workspace.id}/tasks")
+    assert list_response.status_code == 200
+    assert list_response.json()["tasks"] == []

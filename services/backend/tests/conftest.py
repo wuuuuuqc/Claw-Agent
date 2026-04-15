@@ -8,7 +8,21 @@ from fastapi.testclient import TestClient
 
 from app.bootstrap import create_api_app
 from app.config import Settings
+from app.repo_sources.validation import (
+    HttpPublicRepoUrlValidator,
+    RepoSourceNotPublicError,
+)
 from app.storage import StorageRuntime, create_storage_runtime
+
+
+class FakePublicRepoUrlValidator(HttpPublicRepoUrlValidator):
+    def _assert_publicly_accessible(self, display_git_url: str) -> None:
+        lowered = display_git_url.lower()
+        if "private" in lowered:
+            raise RepoSourceNotPublicError(
+                "The repository is not publicly accessible.",
+                details={"git_url": display_git_url},
+            )
 
 
 @pytest.fixture
@@ -32,7 +46,9 @@ def app(storage: StorageRuntime) -> FastAPI:
         database_url="sqlite+pysqlite:///:memory:",
         storage_echo=False,
     )
-    return create_api_app(settings=settings, storage=storage)
+    app = create_api_app(settings=settings, storage=storage)
+    app.state.public_repo_url_validator = FakePublicRepoUrlValidator()
+    return app
 
 
 @pytest.fixture

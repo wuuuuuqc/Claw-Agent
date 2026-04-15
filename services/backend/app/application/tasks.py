@@ -6,6 +6,7 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from app.application.errors import ApplicationError
+from app.application.repo_sources import RepoSourceApplicationService
 from app.events import TaskEventRecord, TaskEventService
 from app.runtime.planning_graph import TaskPlanningRuntime
 from app.runtime.router import TaskRouter, TaskRoutingError
@@ -13,17 +14,14 @@ from app.runtime.state_machine import TaskStateMachine
 from app.storage import StorageRuntime
 from app.storage.models import (
     ApprovalRequest,
-    RepoSource,
     Task,
     TaskEvent,
     TaskPlan,
     TaskResult,
-    Workspace,
 )
 from app.storage.models.base import utc_now
 from app.storage.repos import (
     ApprovalRequestRepository,
-    RepoSourceRepository,
     TaskPlanRepository,
     TaskRepository,
     TaskResultRepository,
@@ -45,16 +43,6 @@ class TaskNotFoundError(ApplicationError):
 class ApprovalNotFoundError(ApplicationError):
     status_code = 404
     code = "approval_not_found"
-
-
-class RepoSourceNotFoundError(ApplicationError):
-    status_code = 404
-    code = "repo_source_not_found"
-
-
-class RepoSourceWorkspaceMismatchError(ApplicationError):
-    status_code = 409
-    code = "repo_source_workspace_mismatch"
 
 
 class TaskTypeInputMismatchError(ApplicationError):
@@ -129,12 +117,14 @@ class TaskApplicationService:
         planning_runtime: TaskPlanningRuntime,
         state_machine: TaskStateMachine,
         event_service: TaskEventService,
+        repo_source_service: RepoSourceApplicationService,
     ) -> None:
         self.storage = storage
         self.router = router
         self.planning_runtime = planning_runtime
         self.state_machine = state_machine
         self.event_service = event_service
+        self.repo_source_service = repo_source_service
 
     def create_task(self, command: CreateTaskCommand) -> CreateTaskResult:
         session = self.storage.session()
@@ -143,7 +133,6 @@ class TaskApplicationService:
             task_repo = TaskRepository(session)
             task_plan_repo = TaskPlanRepository(session)
             approval_repo = ApprovalRequestRepository(session)
-            repo_source_repo = RepoSourceRepository(session)
 
             recorded_events: list[TaskEvent] = []
             workspace = workspace_repo.get(command.workspace_id)
@@ -169,10 +158,10 @@ class TaskApplicationService:
                 raise InvalidTaskPayloadError(exc.message, details=exc.details) from exc
 
             repo_source = self._resolve_repo_source_if_needed(
-                workspace=workspace,
+                workspace_id=workspace.id,
                 task_type=decision.task_type,
                 input_payload=input_payload,
-                repo_source_repo=repo_source_repo,
+                session=session,
             )
 
             task = task_repo.add(
@@ -545,11 +534,11 @@ class TaskApplicationService:
     def _resolve_repo_source_if_needed(
         self,
         *,
-        workspace: Workspace,
+        workspace_id: str,
         task_type: str,
         input_payload: dict[str, Any],
-        repo_source_repo: RepoSourceRepository,
-    ) -> RepoSource | None:
+        session: Session,
+    ) -> Any | None:
         if task_type != "repo_insight":
             self._validate_rag_qa_input(input_payload)
             return None
@@ -563,55 +552,16 @@ class TaskApplicationService:
                 details={"task_type": task_type},
             )
 
-        existing_repo_source: RepoSource | None = None
-        if repo_source_id is not None:
-            existing_repo_source = repo_source_repo.get(repo_source_id)
-            if existing_repo_source is None:
-                raise RepoSourceNotFoundError(
-                    "The referenced repo source does not exist.",
-                    details={"repo_source_id": repo_source_id},
-                )
-            if existing_repo_source.workspace_id != workspace.id:
-                raise RepoSourceWorkspaceMismatchError(
-                    "The referenced repo source does not belong to the workspace.",
-                    details={
-                        "repo_source_id": repo_source_id,
-                        "workspace_id": workspace.id,
-                    },
-                )
-
-        if git_url is None:
-            return existing_repo_source
-
-        display_git_url = git_url.strip().rstrip("/")
-        canonical_git_url = self._canonicalize_git_url(display_git_url)
-        matched_repo_source = repo_source_repo.find_by_workspace_and_url(
-            workspace.id,
-            canonical_git_url,
+        repo_source = self.repo_source_service.resolve_repo_source(
+            workspace_id=workspace_id,
+            repo_source_id=repo_source_id,
+            git_url=git_url,
+            session=session,
         )
-        if matched_repo_source is None:
-            matched_repo_source = repo_source_repo.add(
-                RepoSource(
-                    workspace_id=workspace.id,
-                    canonical_git_url=canonical_git_url,
-                    display_git_url=display_git_url,
-                    last_snapshot_status="pending",
-                )
-            )
-
-        if (
-            existing_repo_source is not None
-            and existing_repo_source.id != matched_repo_source.id
-        ):
-            raise RepoSourceWorkspaceMismatchError(
-                "The supplied repo_source_id does not match the provided git_url.",
-                details={
-                    "repo_source_id": existing_repo_source.id,
-                    "git_url": display_git_url,
-                },
-            )
-
-        return matched_repo_source
+        if repo_source is not None:
+            input_payload["repo_source_id"] = repo_source.id
+            input_payload["git_url"] = repo_source.display_git_url
+        return repo_source
 
     def _validate_rag_qa_input(self, input_payload: dict[str, Any]) -> None:
         if self._get_str(input_payload, "git_url") or self._get_str(
@@ -629,17 +579,6 @@ class TaskApplicationService:
         if approval_kind == "wiki_apply":
             return {"approved", "rejected", "skipped"}
         return {"approved", "rejected"}
-
-    def _canonicalize_git_url(self, git_url: str) -> str:
-        normalized = git_url.strip().rstrip("/")
-        if not normalized:
-            raise InvalidTaskPayloadError(
-                "git_url cannot be empty.",
-                details={"field": "git_url"},
-            )
-        if normalized.endswith(".git"):
-            return normalized
-        return f"{normalized}.git"
 
     def _get_str(
         self,

@@ -399,6 +399,32 @@ V1 允许显式管理 RepoSource：
 - `POST /repo-sources`
 - `GET /workspaces/{workspace_id}/repo-sources`
 
+当前阶段最小建议请求：
+
+```json
+{
+  "workspace_id": "ws_001",
+  "git_url": "https://github.com/example/project"
+}
+```
+
+当前阶段最小响应：
+
+```json
+{
+  "repo_source": {
+    "id": "repo_001",
+    "workspace_id": "ws_001",
+    "canonical_git_url": "https://github.com/example/project.git",
+    "display_git_url": "https://github.com/example/project",
+    "default_branch": null,
+    "last_snapshot_at": null,
+    "last_snapshot_commit": null,
+    "last_snapshot_status": "pending"
+  }
+}
+```
+
 ### 10.2 隐式创建
 
 V1 也允许在 `POST /tasks` 时通过 `git_url` 隐式触发 RepoSource 规范化。
@@ -406,6 +432,8 @@ V1 也允许在 `POST /tasks` 时通过 `git_url` 隐式触发 RepoSource 规范
 无论显式还是隐式，默认都遵守以下约束：
 
 - 仅允许公开 Git 仓库
+- 当前实现阶段仅接受公开 HTTP(S) Git 仓库 URL
+- SSH、带凭据 URL 与本地地址直接拒绝
 - 以 `workspace_id + canonical_git_url` 去重
 - 规范化必须先于 `repo_insight` Planner
 

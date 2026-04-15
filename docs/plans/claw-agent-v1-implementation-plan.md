@@ -1009,7 +1009,7 @@
 
 | 任务编号 | 任务名称 | 状态 | 完成日期 | 证据 / 备注 |
 | --- | --- | --- | --- | --- |
-| P2.1 | RepoSource 规范化与公开仓库校验 | [ ] |  |  |
+| P2.1 | RepoSource 规范化与公开仓库校验 | [x] | 2026-04-15 | `services/backend/app/application/repo_sources.py` 已提供公开 HTTP(S) Git URL 规范化、workspace 级 `canonical_git_url` 去重与显式 / 隐式 RepoSource 创建；`services/backend/app/api/routes/repo_sources.py` 已开放 RepoSource 管理接口，并且 `POST /tasks` 复用同一套校验逻辑；已通过 `services/backend/.venv/Scripts/python -m pytest services/backend/tests` 与 `python scripts/validate_harness.py`，其中 `test_repo_sources_api.py` 覆盖公开 URL 规范化去重与私有 URL 拒绝，`test_tasks_api.py` 覆盖私有 URL 在进入 Planner 前被拒绝 |
 | P2.2 | Repo Read Layer 与只读快照 | [ ] |  |  |
 | P2.3 | `repo_insight` Planner | [ ] |  |  |
 | P2.4 | `repo_insight` Executor 与结果产出 | [ ] |  |  |

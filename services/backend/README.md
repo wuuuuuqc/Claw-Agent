@@ -9,6 +9,7 @@
 - 最小 worker 入口与启动日志
 - SQLAlchemy 数据模型骨架与 repository 层
 - 最小任务应用层、任务状态机与审批解析链路
+- `POST /repo-sources`、`GET /workspaces/{workspace_id}/repo-sources`
 - `POST /tasks`、`GET /tasks/{task_id}`、`GET /workspaces/{workspace_id}/tasks`
 - `GET /approvals/{approval_id}`、`POST /approvals/{approval_id}/resolve`
 - `GET /tasks/{task_id}/events`、`GET /tasks/{task_id}/events/stream`
@@ -24,7 +25,9 @@
 
 ## 当前运行说明
 
-- 当前 `P1.6` 阶段先用进程内的 LangGraph 规划图骨架跑通“任务创建 -> 计划草案 -> 等待计划确认/拒绝”的最小闭环
+- 当前已进入 `Phase 2 / P2.1`，公开仓库 URL 会先被规范化为持久化 `RepoSource`，再作为 `repo_insight` 后续链路的输入起点
+- `POST /repo-sources` 与 `POST /tasks` 共用同一套公开仓库校验与 `canonical_git_url` 去重逻辑
+- 当前只接受公开 HTTP(S) Git 仓库 URL；SSH、带凭据 URL 与本地地址会被拒绝
 - 任务创建与计划审批链路会落库并暴露统一 `TaskEvent` 包络，可通过 replay API 与 SSE API 观察
 - 当前 SSE 骨架会在短暂空闲后结束，后续前端可基于最近 `sequence_no` 继续订阅
 - 工具定义已具备最小 CRUD、启停与健康检查骨架；当前健康检查只做配置级连通性模拟，不接真实 MCP 或外部执行

@@ -2,7 +2,7 @@
 
 Claw Agent 是一个以学习 Agent 框架为主要目标、同时保持真实可用性的自托管 Web Agent 项目。
 
-当前仓库已从规格收敛进入 `Phase 1` 的平台基础骨架落地阶段。现阶段的重点是在不偏离规格的前提下，把前后端最小工程、事件、审批和任务骨架逐步跑通。
+当前仓库已从规格收敛进入 `Phase 2` 的 `repo_insight` 主链路早期落地阶段。现阶段的重点是在不偏离规格的前提下，把公开仓库来源、只读分析链路与 wiki 沉淀主路径逐步跑通。
 
 ## 当前重点
 
@@ -90,6 +90,13 @@ Claw Agent 是一个以学习 Agent 框架为主要目标、同时保持真实�
 - 后端已开放 `GET /tools`、`POST /tools`、`GET /tools/{tool_id}`、`PATCH /tools/{tool_id}`、`DELETE /tools/{tool_id}`、`POST /tools/{tool_id}/enable`、`POST /tools/{tool_id}/disable` 与 `POST /tools/{tool_id}/health-check`
 - 工具定义已支持最小 CRUD、显式启停与健康检查结果落库
 - 当前工具响应只返回前端可见摘要字段，不回显 `secret_ref`
+
+当前已继续完成 `Phase 2 / P2.1`：
+
+- `services/backend/app/application/repo_sources.py` 已把公开仓库 URL 规范化、workspace 级去重与显式 / 隐式 `RepoSource` 创建收拢成统一应用层
+- 后端已开放 `POST /repo-sources` 与 `GET /workspaces/{workspace_id}/repo-sources`
+- `POST /tasks` 在处理 `repo_insight` 的 `git_url` 时，会先复用同一套 RepoSource 规范化规则，再进入 Planner
+- 当前仅接受公开 HTTP(S) Git 仓库 URL；SSH、带凭据 URL、本地地址与测试中标记为私有的仓库地址会被拒绝
 
 当前默认技术方向：
 
