@@ -339,7 +339,8 @@
   - `services/backend/app/runtime/router.py`
   - `services/backend/app/runtime/state_machine.py`
   - `services/backend/app/application/tasks.py`
-  - `services/backend/app/api/tasks.py`
+  - `services/backend/app/api/routes/tasks.py`
+  - `services/backend/app/api/routes/approvals.py`
 - 交付物：
   - 创建任务接口
   - 显式 / 推断任务类型逻辑
@@ -351,7 +352,7 @@
   - 以 LangGraph 建立最小运行时图骨架，并实现状态机与 `awaiting_plan_confirmation`、`cancelled` 等转换规则
   - 实现计划确认与拒绝后的审批落库与状态推进
 - 验收标准：
-  - 可以创建一个 `repo_insight` 任务并进入 `planning`
+  - 可以创建一个 `repo_insight` 任务并完成最小规划后进入 `awaiting_plan_confirmation`
   - 显式传入不匹配的 `task_type` 会被拒绝
   - 拒绝计划确认会进入 `cancelled`
 - 验证方式：
@@ -421,7 +422,7 @@
 - `P1.1`：本地执行 API 启动命令后，`GET /healthz` 返回成功；worker 启动后出现明确 boot 日志
 - `P1.2`：启动前端后可访问 `/workspaces`、`/tasks/:id`、`/wiki`、`/tools` 等基础路由壳层
 - `P1.3`：创建一个 workspace 与一个 task 后，数据库中可看到对应行且外键关系成立
-- `P1.4`：向创建任务接口提交公开 Git URL，任务进入 `planning`；提交不匹配的显式 `task_type` 被拒绝；拒绝计划确认后任务进入 `cancelled`
+- `P1.4`：向创建任务接口提交公开 Git URL，任务完成最小规划并进入 `awaiting_plan_confirmation`；提交不匹配的显式 `task_type` 被拒绝；拒绝计划确认后任务进入 `cancelled`
 - `P1.5`：回放接口能按序返回 `task_started -> task_type_selected -> plan_created`；SSE 从已知 `sequence_no` 续接后不会重复旧事件
 - `P1.6`：创建工具定义并执行健康检查时，响应中不暴露 `secret_ref`，同时返回可见的健康检查结果
 
@@ -977,12 +978,12 @@
 | 阶段 | 工作包总数 | 已完成 | 进行中 | 进度 |
 | --- | --- | --- | --- | --- |
 | Phase 0 | 4 | 4 | 0 | 100% |
-| Phase 1 | 6 | 3 | 0 | 50% |
+| Phase 1 | 6 | 4 | 0 | 67% |
 | Phase 2 | 6 | 0 | 0 | 0% |
 | Phase 3 | 5 | 0 | 0 | 0% |
 | Phase 4 | 3 | 0 | 0 | 0% |
 | Phase 5 | 3 | 0 | 0 | 0% |
-| 总计 | 27 | 7 | 0 | 26% |
+| 总计 | 27 | 8 | 0 | 30% |
 
 ### Phase 0：任务完成情况
 
@@ -1000,7 +1001,7 @@
 | P1.1 | 后端工程骨架 | [x] | 2026-04-15 | `services/backend/` 已提供 FastAPI API 入口、`GET /healthz`、worker 入口与本地启动说明；已通过 `python scripts/validate_harness.py`、`services/backend/.venv/Scripts/python -m pytest services/backend/tests`、真实 `uvicorn` 启动与 `services/backend/.venv/Scripts/python -m app.worker --once` 验证 |
 | P1.2 | 前端工程骨架 | [x] | 2026-04-15 | `apps/web/` 已提供 React + TypeScript + Vite 工程入口、Workspace / Workbench / Task / Wiki / Tool 路由壳、API 客户端骨架与 SSE 订阅入口；已通过 `npm.cmd install`、`npm.cmd run build`，并通过 `vite preview` 对 `/`、`/workspaces`、`/tasks/demo-task`、`/wiki`、`/tools` 的 HTTP 200 冒烟验证 |
 | P1.3 | 数据模型骨架 | [x] | 2026-04-15 | `services/backend/app/storage/` 已提供 SQLAlchemy 数据模型、数据库装配与 repository 层；已通过 `services/backend/.venv/Scripts/python -m pip install -e \"services/backend[dev]\"` 和 `services/backend/.venv/Scripts/python -m pytest services/backend/tests`，其中 `test_storage.py` 覆盖模型字段、最小 CRUD 与 RepoSource 去重约束 |
-| P1.4 | 任务创建、路由与状态机骨架 | [ ] |  |  |
+| P1.4 | 任务创建、路由与状态机骨架 | [x] | 2026-04-15 | `services/backend/app/application/`、`services/backend/app/runtime/` 与 `services/backend/app/api/routes/` 已提供任务创建、Router 判定、LangGraph 规划骨架、状态机推进与计划确认审批接口；已通过 `services/backend/.venv/Scripts/python -m pip install -e \"services/backend[dev]\"`、`services/backend/.venv/Scripts/python -m pytest services/backend/tests` 与 `python scripts/validate_harness.py`，其中 `test_tasks_api.py` 覆盖创建任务、显式 `task_type` 不匹配拒绝与拒绝计划确认进入 `cancelled`，`test_task_state_machine.py` 覆盖状态机转换规则 |
 | P1.5 | 事件包络、回放与 SSE 骨架 | [ ] |  |  |
 | P1.6 | 工具定义与连通性测试骨架 | [ ] |  |  |
 

@@ -8,12 +8,20 @@
 - 健康检查接口 `GET /healthz`
 - 最小 worker 入口与启动日志
 - SQLAlchemy 数据模型骨架与 repository 层
+- 最小任务应用层、任务状态机与审批解析链路
+- `POST /tasks`、`GET /tasks/{task_id}`、`GET /workspaces/{workspace_id}/tasks`
+- `GET /approvals/{approval_id}`、`POST /approvals/{approval_id}/resolve`
 - `runtime` / `storage` / `events` 包级骨架
 
 ## 默认数据库
 
 - 默认数据库 URL 由 `CLAW_DATABASE_URL` 控制
 - 未显式设置时，后端默认使用 `services/backend/claw_agent.db`
+
+## 当前运行说明
+
+- 当前 `P1.4` 阶段先用进程内的 LangGraph 规划图骨架跑通“任务创建 -> 计划草案 -> 等待计划确认”的最小闭环
+- 计划被批准后，任务会进入 `executing` 骨架状态；真实 Executor、事件回放与 SSE 会在后续 `P1.5+` 工作包中继续接上
 
 ## 本地启动
 

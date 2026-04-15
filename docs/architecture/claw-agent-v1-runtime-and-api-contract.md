@@ -54,8 +54,8 @@
 V1 当前建议的总流程如下：
 
 1. 前端调用 `POST /tasks` 创建任务
-2. API 持久化 `Task` 记录并触发后台 worker
-3. worker 进入运行时，发出 `task_started`
+2. API 持久化 `Task` 记录并触发后端最小运行时推进
+3. 当前 Phase 1 骨架中，最小运行时可先在进程内完成 Router 与 Planner 草案生成；后续再平滑切回独立 worker
 4. Router 选择任务类型，发出 `task_type_selected`
 5. 如果任务需要公开 Git URL，先规范化成 `RepoSource`
 6. Planner 生成 `TaskPlan`，任务进入 `awaiting_plan_confirmation`
@@ -78,14 +78,14 @@ V1 当前建议的总流程如下：
 
 ### 5.2 同步创建，异步推进
 
-`POST /tasks` 只负责：
+`POST /tasks` 默认负责：
 
 - 校验请求
 - 创建任务记录
+- 触发最小运行时推进到计划确认前状态
 - 返回任务资源
-- 触发后台推进
 
-它不负责同步返回计划或执行结果。
+它默认不直接返回计划全文或执行结果；如需读取当前计划与阻塞审批，应通过 `GET /tasks/{task_id}` 获取统一读模型。
 
 ### 5.3 统一错误包络
 
@@ -173,14 +173,14 @@ V1 当前建议的总流程如下：
     "workspace_id": "ws_001",
     "task_type": "repo_insight",
     "goal": "请帮我解读这个开源项目的整体结构，并给出适合沉淀到 wiki 的总结。",
-    "status": "pending",
-    "repo_source_id": null,
-    "blocking_approval_id": null,
+    "status": "awaiting_plan_confirmation",
+    "repo_source_id": "repo_001",
+    "blocking_approval_id": "approval_001",
     "created_at": "2026-04-14T08:00:00Z",
-    "updated_at": "2026-04-14T08:00:00Z"
+    "updated_at": "2026-04-14T08:00:10Z"
   },
   "accepted": true,
-  "next_step": "worker_enqueued"
+  "next_step": "plan_confirmation_required"
 }
 ```
 

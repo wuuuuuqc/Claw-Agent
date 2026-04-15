@@ -1,18 +1,54 @@
 from __future__ import annotations
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 
+from app.api.routes.approvals import router as approvals_router
 from app.api.routes.health import router as health_router
+from app.api.routes.tasks import router as tasks_router
+from app.application import ApplicationError
 from app.config import get_settings
+from app.runtime import TaskPlanningRuntime, TaskRouter, TaskStateMachine
+from app.storage import StorageRuntime, create_storage_runtime
 
 
-def create_api_app() -> FastAPI:
-    settings = get_settings()
+def create_api_app(
+    *,
+    settings=None,
+    storage: StorageRuntime | None = None,
+) -> FastAPI:
+    resolved_settings = settings or get_settings()
+    resolved_storage = storage or create_storage_runtime(resolved_settings)
+    resolved_storage.create_schema()
     app = FastAPI(
-        title=settings.app_name,
-        version=settings.app_version,
+        title=resolved_settings.app_name,
+        version=resolved_settings.app_version,
     )
-    app.state.settings = settings
-    app.include_router(health_router)
-    return app
+    app.state.settings = resolved_settings
+    app.state.storage = resolved_storage
+    app.state.task_router = TaskRouter()
+    app.state.task_state_machine = TaskStateMachine()
+    app.state.task_planning_runtime = TaskPlanningRuntime()
 
+    @app.exception_handler(ApplicationError)
+    async def handle_application_error(
+        request: Request,
+        exc: ApplicationError,
+    ) -> JSONResponse:
+        request_id = request.headers.get("X-Request-Id", "request-local")
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={
+                "error": {
+                    "code": exc.code,
+                    "message": exc.message,
+                    "details": exc.details,
+                    "request_id": request_id,
+                }
+            },
+        )
+
+    app.include_router(health_router)
+    app.include_router(tasks_router)
+    app.include_router(approvals_router)
+    return app

@@ -475,3 +475,34 @@
 - 说明：
   - 本次改动选择以 SQLAlchemy 2.0 + SQLite 跑通最小持久化骨架，后续仍可在不改变对象合同的前提下扩展到更完整的 PostgreSQL 配置
   - 已验证项包括：`services/backend/.venv/Scripts/python -m pip install -e \"services/backend[dev]\"`、`services/backend/.venv/Scripts/python -m pytest services/backend/tests`，其中 `test_storage.py` 验证了模型字段、最小 CRUD 和 `RepoSource(workspace_id + canonical_git_url)` 唯一约束
+
+### Entry 022
+
+- 目标：完成 Phase 1 / P1.4，建立任务创建、Router 判定、LangGraph 规划骨架、计划确认审批与 `cancelled` 终态推进
+- 涉及文件：
+  - `README.md`
+  - `services/backend/pyproject.toml`
+  - `services/backend/README.md`
+  - `services/backend/app/bootstrap.py`
+  - `services/backend/app/application/`
+  - `services/backend/app/api/routes/approvals.py`
+  - `services/backend/app/api/routes/tasks.py`
+  - `services/backend/app/runtime/__init__.py`
+  - `services/backend/app/runtime/planning_graph.py`
+  - `services/backend/app/runtime/router.py`
+  - `services/backend/app/runtime/state_machine.py`
+  - `services/backend/tests/conftest.py`
+  - `services/backend/tests/test_task_state_machine.py`
+  - `services/backend/tests/test_tasks_api.py`
+  - `docs/plans/claw-agent-v1-implementation-plan.md`
+  - `docs/logs/change-journal.md`
+- Git 状态：
+  - 当前分支：`main`
+  - 当前仓库最近检查点：`6566da1`
+  - 本次改动属于 Phase 1 / P1.4 的后端任务骨架落地，补齐了任务创建、读取、审批解析与状态推进的最小闭环，不改变产品边界、任务类型或默认非目标范围
+- 回滚方式：
+  - 在尚未创建提交前，如需回滚本次改动，删除 `services/backend/app/application/`、`services/backend/app/api/routes/approvals.py`、`services/backend/app/api/routes/tasks.py`、`services/backend/app/runtime/planning_graph.py`、`services/backend/app/runtime/router.py`、`services/backend/app/runtime/state_machine.py`、`services/backend/tests/conftest.py`、`services/backend/tests/test_task_state_machine.py` 与 `services/backend/tests/test_tasks_api.py`，并将 `README.md`、`services/backend/pyproject.toml`、`services/backend/README.md`、`services/backend/app/bootstrap.py`、`services/backend/app/runtime/__init__.py` 与 `docs/plans/claw-agent-v1-implementation-plan.md` 恢复到不包含 P1.4 的上一版本，同时删除本条 journal 记录
+  - 在后续创建提交后，优先使用 `git revert <commit>` 回滚，不要使用 `git reset --hard`
+- 说明：
+  - 本次改动按既有 LangGraph-first 方向，用最小规划图骨架承接“任务创建 -> 计划草案 -> 等待计划确认”，并通过应用层把状态机、RepoSource 规范化与审批落库组织起来
+  - 已验证项包括：`services/backend/.venv/Scripts/python -m pip install -e \"services/backend[dev]\"`、`services/backend/.venv/Scripts/python -m pytest services/backend/tests` 与 `python scripts/validate_harness.py`；其中 `test_tasks_api.py` 覆盖创建任务、显式 `task_type` 不匹配拒绝与拒绝计划确认进入 `cancelled`，`test_task_state_machine.py` 覆盖状态机转换规则

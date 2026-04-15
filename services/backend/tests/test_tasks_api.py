@@ -1,0 +1,123 @@
+from __future__ import annotations
+
+from fastapi.testclient import TestClient
+
+from app.storage import StorageRuntime
+from app.storage.models import Workspace
+from app.storage.repos import WorkspaceRepository
+
+
+def create_workspace(storage: StorageRuntime) -> Workspace:
+    with storage.session() as session:
+        workspace = Workspace(
+            name="Learning Lab",
+            description="Workspace for task API tests.",
+        )
+        workspace = WorkspaceRepository(session).add(workspace)
+        session.commit()
+        return workspace
+
+
+def test_create_repo_insight_task_generates_plan_confirmation(
+    client: TestClient,
+    storage: StorageRuntime,
+) -> None:
+    workspace = create_workspace(storage)
+
+    response = client.post(
+        "/tasks",
+        json={
+            "workspace_id": workspace.id,
+            "goal": "Explain this open source repository and prepare wiki-ready notes.",
+            "input_payload": {
+                "git_url": "https://github.com/example/project",
+                "focus_scope": ["architecture", "module_boundaries"],
+            },
+        },
+    )
+
+    assert response.status_code == 201
+    payload = response.json()
+    assert payload["accepted"] is True
+    assert payload["next_step"] == "plan_confirmation_required"
+    assert payload["task"]["task_type"] == "repo_insight"
+    assert payload["task"]["status"] == "awaiting_plan_confirmation"
+    assert payload["task"]["repo_source_id"] is not None
+    assert "current_plan" not in payload
+
+    task_response = client.get(f"/tasks/{payload['task']['id']}")
+    assert task_response.status_code == 200
+    task_payload = task_response.json()
+    assert task_payload["current_plan"]["status"] == "pending_confirmation"
+    assert task_payload["current_plan"]["required_tools"] == ["repo_read"]
+    assert task_payload["blocking_approval"]["approval_kind"] == "plan_confirmation"
+    assert task_payload["blocking_approval"]["status"] == "pending"
+
+    list_response = client.get(f"/workspaces/{workspace.id}/tasks")
+    assert list_response.status_code == 200
+    assert len(list_response.json()["tasks"]) == 1
+
+
+def test_create_task_rejects_mismatched_explicit_task_type(
+    client: TestClient,
+    storage: StorageRuntime,
+) -> None:
+    workspace = create_workspace(storage)
+
+    response = client.post(
+        "/tasks",
+        json={
+            "workspace_id": workspace.id,
+            "goal": "Answer a question about the workspace.",
+            "task_type": "rag_qa",
+            "input_payload": {
+                "git_url": "https://github.com/example/project",
+            },
+        },
+    )
+
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "task_type_input_mismatch"
+
+
+def test_rejecting_plan_confirmation_cancels_task(
+    client: TestClient,
+    storage: StorageRuntime,
+) -> None:
+    workspace = create_workspace(storage)
+    create_response = client.post(
+        "/tasks",
+        json={
+            "workspace_id": workspace.id,
+            "goal": "Explain this open source repository and prepare wiki-ready notes.",
+            "input_payload": {
+                "git_url": "https://github.com/example/project",
+            },
+        },
+    )
+    task_payload = create_response.json()
+    task_id = task_payload["task"]["id"]
+    task_detail_response = client.get(f"/tasks/{task_id}")
+    approval_id = task_detail_response.json()["blocking_approval"]["id"]
+
+    resolve_response = client.post(
+        f"/approvals/{approval_id}/resolve",
+        json={
+            "resolution": "rejected",
+            "resolution_note": "Stop after planning.",
+        },
+    )
+
+    assert resolve_response.status_code == 200
+    resolve_payload = resolve_response.json()
+    assert resolve_payload["approval"]["status"] == "rejected"
+    assert resolve_payload["task_status_after_resolution"] == "cancelled"
+    assert resolve_payload["next_step"] == "task_cancelled"
+
+    task_response = client.get(f"/tasks/{task_id}")
+    assert task_response.status_code == 200
+    refreshed_task = task_response.json()
+    assert refreshed_task["task"]["status"] == "cancelled"
+    assert refreshed_task["task"]["blocking_approval_id"] is None
+    assert refreshed_task["current_plan"]["status"] == "rejected"
+    assert refreshed_task["blocking_approval"] is None

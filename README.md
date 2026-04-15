@@ -70,6 +70,13 @@ Claw Agent 是一个以学习 Agent 框架为主要目标、同时保持真实�
 - `services/backend/app/storage/` 提供 SQLAlchemy 数据模型骨架、数据库装配与 repository 层
 - 后端已具备 Workspace、RepoSource、Task、TaskPlan、TaskEvent、TaskResult、ToolDefinition、ApprovalRequest、WikiPage、WikiRevision、WikiProposal 的最小持久化能力
 
+当前已继续完成 `Phase 1 / P1.4`：
+
+- `services/backend/app/application/` 已提供任务创建、任务读取与计划确认审批解析的最小应用层
+- `services/backend/app/runtime/` 已提供 Task Router、LangGraph 规划图骨架与任务状态机骨架
+- 后端已开放 `POST /tasks`、`GET /tasks/{task_id}`、`GET /workspaces/{workspace_id}/tasks`、`GET /approvals/{approval_id}` 与 `POST /approvals/{approval_id}/resolve`
+- 当前 `POST /tasks` 会在进程内完成最小规划草案生成，并把任务推进到 `awaiting_plan_confirmation`；真实事件流、SSE 与后续执行链路仍留在后续工作包落地
+
 当前默认技术方向：
 
 - 运行时编排优先使用 LangGraph

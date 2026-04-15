@@ -1,0 +1,57 @@
+from __future__ import annotations
+
+from app.storage.models import Task
+
+
+class InvalidTaskTransitionError(RuntimeError):
+    pass
+
+
+class TaskStateMachine:
+    def start_planning(self, task: Task) -> None:
+        self._transition(task, from_statuses={"pending"}, to_status="planning")
+
+    def await_plan_confirmation(
+        self,
+        task: Task,
+        *,
+        plan_id: str,
+        approval_id: str,
+    ) -> None:
+        self._transition(
+            task,
+            from_statuses={"planning"},
+            to_status="awaiting_plan_confirmation",
+        )
+        task.plan_id = plan_id
+        task.blocking_approval_id = approval_id
+
+    def approve_plan(self, task: Task) -> None:
+        self._transition(
+            task,
+            from_statuses={"awaiting_plan_confirmation"},
+            to_status="executing",
+        )
+        task.blocking_approval_id = None
+
+    def reject_plan(self, task: Task) -> None:
+        self._transition(
+            task,
+            from_statuses={"awaiting_plan_confirmation"},
+            to_status="cancelled",
+        )
+        task.blocking_approval_id = None
+
+    def _transition(
+        self,
+        task: Task,
+        *,
+        from_statuses: set[str],
+        to_status: str,
+    ) -> None:
+        if task.status not in from_statuses:
+            raise InvalidTaskTransitionError(
+                f"Cannot transition task from {task.status!r} to {to_status!r}.",
+            )
+
+        task.status = to_status

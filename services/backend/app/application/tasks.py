@@ -1,0 +1,539 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
+
+from sqlalchemy.orm import Session
+
+from app.runtime.planning_graph import TaskPlanningRuntime
+from app.runtime.router import TaskRouter, TaskRoutingError
+from app.runtime.state_machine import TaskStateMachine
+from app.storage import StorageRuntime
+from app.storage.models import ApprovalRequest, RepoSource, Task, TaskPlan, TaskResult, Workspace
+from app.storage.models.base import utc_now
+from app.storage.repos import (
+    ApprovalRequestRepository,
+    RepoSourceRepository,
+    TaskPlanRepository,
+    TaskRepository,
+    TaskResultRepository,
+    WikiProposalRepository,
+    WorkspaceRepository,
+)
+
+
+class ApplicationError(Exception):
+    status_code = 400
+    code = "application_error"
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        details: dict[str, Any] | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.message = message
+        self.details = details or {}
+
+
+class WorkspaceNotFoundError(ApplicationError):
+    status_code = 404
+    code = "workspace_not_found"
+
+
+class TaskNotFoundError(ApplicationError):
+    status_code = 404
+    code = "task_not_found"
+
+
+class ApprovalNotFoundError(ApplicationError):
+    status_code = 404
+    code = "approval_not_found"
+
+
+class RepoSourceNotFoundError(ApplicationError):
+    status_code = 404
+    code = "repo_source_not_found"
+
+
+class RepoSourceWorkspaceMismatchError(ApplicationError):
+    status_code = 409
+    code = "repo_source_workspace_mismatch"
+
+
+class TaskTypeInputMismatchError(ApplicationError):
+    status_code = 409
+    code = "task_type_input_mismatch"
+
+
+class InvalidTaskPayloadError(ApplicationError):
+    status_code = 400
+    code = "task_payload_invalid"
+
+
+class ApprovalAlreadyResolvedError(ApplicationError):
+    status_code = 409
+    code = "approval_already_resolved"
+
+
+class ApprovalResolutionInvalidError(ApplicationError):
+    status_code = 409
+    code = "approval_resolution_invalid"
+
+
+class PlanNotConfirmableError(ApplicationError):
+    status_code = 409
+    code = "plan_not_confirmable"
+
+
+@dataclass(frozen=True)
+class CreateTaskCommand:
+    workspace_id: str
+    goal: str
+    task_type: str | None
+    input_payload: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class ApprovalResolutionCommand:
+    resolution: str
+    resolution_note: str | None = None
+    resolved_by: str = "user"
+
+
+@dataclass(frozen=True)
+class TaskSnapshot:
+    task: Task
+    current_plan: TaskPlan | None
+    blocking_approval: ApprovalRequest | None
+    latest_result: TaskResult | None
+    latest_wiki_proposal: Any | None
+
+
+@dataclass(frozen=True)
+class CreateTaskResult:
+    snapshot: TaskSnapshot
+    accepted: bool
+    next_step: str
+
+
+@dataclass(frozen=True)
+class ApprovalResolutionResult:
+    approval: ApprovalRequest
+    task_status_after_resolution: str
+    next_step: str
+
+
+class TaskApplicationService:
+    def __init__(
+        self,
+        *,
+        storage: StorageRuntime,
+        router: TaskRouter,
+        planning_runtime: TaskPlanningRuntime,
+        state_machine: TaskStateMachine,
+    ) -> None:
+        self.storage = storage
+        self.router = router
+        self.planning_runtime = planning_runtime
+        self.state_machine = state_machine
+
+    def create_task(self, command: CreateTaskCommand) -> CreateTaskResult:
+        session = self.storage.session()
+        try:
+            workspace_repo = WorkspaceRepository(session)
+            task_repo = TaskRepository(session)
+            task_plan_repo = TaskPlanRepository(session)
+            approval_repo = ApprovalRequestRepository(session)
+            repo_source_repo = RepoSourceRepository(session)
+
+            workspace = workspace_repo.get(command.workspace_id)
+            if workspace is None:
+                raise WorkspaceNotFoundError(
+                    "The target workspace does not exist.",
+                    details={"workspace_id": command.workspace_id},
+                )
+
+            input_payload = dict(command.input_payload)
+            try:
+                decision = self.router.select_task_type(
+                    goal=command.goal,
+                    input_payload=input_payload,
+                    requested_task_type=command.task_type,
+                )
+            except TaskRoutingError as exc:
+                if exc.code == "task_type_input_mismatch":
+                    raise TaskTypeInputMismatchError(
+                        exc.message,
+                        details=exc.details,
+                    ) from exc
+                raise InvalidTaskPayloadError(exc.message, details=exc.details) from exc
+
+            repo_source = self._resolve_repo_source_if_needed(
+                workspace=workspace,
+                task_type=decision.task_type,
+                input_payload=input_payload,
+                repo_source_repo=repo_source_repo,
+            )
+
+            task = task_repo.add(
+                Task(
+                    workspace_id=workspace.id,
+                    task_type=decision.task_type,
+                    goal=command.goal,
+                    status="pending",
+                    input_payload=input_payload,
+                    repo_source_id=repo_source.id if repo_source is not None else None,
+                )
+            )
+
+            self.state_machine.start_planning(task)
+
+            plan_draft = self.planning_runtime.draft_plan(
+                task_type=decision.task_type,
+                goal=command.goal,
+                input_payload=input_payload,
+                repo_source_id=repo_source.id if repo_source is not None else None,
+            )
+
+            task_plan = task_plan_repo.add(
+                TaskPlan(
+                    task_id=task.id,
+                    version=1,
+                    status="pending_confirmation",
+                    summary=plan_draft["summary"],
+                    steps=plan_draft["steps"],
+                    required_tools=plan_draft["required_tools"],
+                    approval_points=plan_draft["approval_points"],
+                )
+            )
+
+            approval_request = approval_repo.add(
+                ApprovalRequest(
+                    task_id=task.id,
+                    action_type="plan_confirmation",
+                    approval_kind="plan_confirmation",
+                    target_type="task_plan",
+                    target_id=task_plan.id,
+                    reason="Confirm the drafted plan before execution begins.",
+                    status="pending",
+                    risk_level="medium",
+                    snapshot_payload={
+                        "plan_id": task_plan.id,
+                        "plan_version": task_plan.version,
+                        "summary": task_plan.summary,
+                        "step_count": len(task_plan.steps),
+                    },
+                )
+            )
+
+            self.state_machine.await_plan_confirmation(
+                task,
+                plan_id=task_plan.id,
+                approval_id=approval_request.id,
+            )
+
+            session.commit()
+
+            snapshot = self.get_task_snapshot(task.id, session=session)
+            return CreateTaskResult(
+                snapshot=snapshot,
+                accepted=True,
+                next_step="plan_confirmation_required",
+            )
+        except Exception:
+            session.rollback()
+            raise
+        finally:
+            session.close()
+
+    def get_task_snapshot(
+        self,
+        task_id: str,
+        *,
+        session: Session | None = None,
+    ) -> TaskSnapshot:
+        owns_session = session is None
+        active_session = session or self.storage.session()
+
+        try:
+            task_repo = TaskRepository(active_session)
+            task_plan_repo = TaskPlanRepository(active_session)
+            approval_repo = ApprovalRequestRepository(active_session)
+            result_repo = TaskResultRepository(active_session)
+            wiki_proposal_repo = WikiProposalRepository(active_session)
+
+            task = task_repo.get(task_id)
+            if task is None:
+                raise TaskNotFoundError(
+                    "The requested task does not exist.",
+                    details={"task_id": task_id},
+                )
+
+            current_plan = task_plan_repo.get_current_for_task(task.id)
+            blocking_approval = (
+                approval_repo.get(task.blocking_approval_id)
+                if task.blocking_approval_id
+                else None
+            )
+            latest_result = result_repo.get_for_task(task.id)
+            proposals = wiki_proposal_repo.list_for_task(task.id)
+            latest_wiki_proposal = proposals[-1] if proposals else None
+
+            return TaskSnapshot(
+                task=task,
+                current_plan=current_plan,
+                blocking_approval=blocking_approval,
+                latest_result=latest_result,
+                latest_wiki_proposal=latest_wiki_proposal,
+            )
+        finally:
+            if owns_session:
+                active_session.close()
+
+    def list_tasks_for_workspace(self, workspace_id: str) -> list[Task]:
+        session = self.storage.session()
+        try:
+            workspace = WorkspaceRepository(session).get(workspace_id)
+            if workspace is None:
+                raise WorkspaceNotFoundError(
+                    "The target workspace does not exist.",
+                    details={"workspace_id": workspace_id},
+                )
+
+            return TaskRepository(session).list_by_workspace(workspace_id)
+        finally:
+            session.close()
+
+    def get_approval(self, approval_id: str) -> ApprovalRequest:
+        session = self.storage.session()
+        try:
+            approval = ApprovalRequestRepository(session).get(approval_id)
+            if approval is None:
+                raise ApprovalNotFoundError(
+                    "The requested approval does not exist.",
+                    details={"approval_id": approval_id},
+                )
+
+            return approval
+        finally:
+            session.close()
+
+    def resolve_approval(
+        self,
+        approval_id: str,
+        command: ApprovalResolutionCommand,
+    ) -> ApprovalResolutionResult:
+        session = self.storage.session()
+        try:
+            approval_repo = ApprovalRequestRepository(session)
+            task_repo = TaskRepository(session)
+            task_plan_repo = TaskPlanRepository(session)
+
+            approval = approval_repo.get(approval_id)
+            if approval is None:
+                raise ApprovalNotFoundError(
+                    "The requested approval does not exist.",
+                    details={"approval_id": approval_id},
+                )
+
+            task = task_repo.get(approval.task_id)
+            if task is None:
+                raise TaskNotFoundError(
+                    "The approval is attached to a missing task.",
+                    details={"task_id": approval.task_id},
+                )
+
+            if approval.status != "pending":
+                if approval.status == command.resolution:
+                    return ApprovalResolutionResult(
+                        approval=approval,
+                        task_status_after_resolution=task.status,
+                        next_step="noop",
+                    )
+
+                raise ApprovalAlreadyResolvedError(
+                    "The approval has already been resolved.",
+                    details={
+                        "approval_id": approval.id,
+                        "current_status": approval.status,
+                    },
+                )
+
+            allowed_resolutions = self._allowed_resolutions(approval.approval_kind)
+            if command.resolution not in allowed_resolutions:
+                raise ApprovalResolutionInvalidError(
+                    "The supplied resolution is not valid for this approval.",
+                    details={
+                        "approval_id": approval.id,
+                        "approval_kind": approval.approval_kind,
+                        "resolution": command.resolution,
+                    },
+                )
+
+            approval.status = command.resolution
+            approval.resolution_note = command.resolution_note
+            approval.resolved_by = command.resolved_by
+            approval.resolved_at = utc_now()
+
+            if approval.approval_kind == "plan_confirmation":
+                current_plan = task_plan_repo.get_current_for_task(task.id)
+                if (
+                    task.status != "awaiting_plan_confirmation"
+                    or current_plan is None
+                    or current_plan.id != approval.target_id
+                ):
+                    raise PlanNotConfirmableError(
+                        "The current task is not waiting for plan confirmation.",
+                        details={
+                            "task_id": task.id,
+                            "task_status": task.status,
+                            "approval_id": approval.id,
+                        },
+                    )
+
+                if command.resolution == "approved":
+                    current_plan.status = "confirmed"
+                    current_plan.confirmed_at = approval.resolved_at
+                    self.state_machine.approve_plan(task)
+                    next_step = "execution_pending"
+                else:
+                    current_plan.status = "rejected"
+                    self.state_machine.reject_plan(task)
+                    next_step = "task_cancelled"
+            else:
+                raise ApprovalResolutionInvalidError(
+                    "Only plan confirmation approvals are supported in the current phase.",
+                    details={
+                        "approval_id": approval.id,
+                        "approval_kind": approval.approval_kind,
+                    },
+                )
+
+            session.commit()
+            return ApprovalResolutionResult(
+                approval=approval,
+                task_status_after_resolution=task.status,
+                next_step=next_step,
+            )
+        except Exception:
+            session.rollback()
+            raise
+        finally:
+            session.close()
+
+    def _resolve_repo_source_if_needed(
+        self,
+        *,
+        workspace: Workspace,
+        task_type: str,
+        input_payload: dict[str, Any],
+        repo_source_repo: RepoSourceRepository,
+    ) -> RepoSource | None:
+        if task_type != "repo_insight":
+            self._validate_rag_qa_input(input_payload)
+            return None
+
+        repo_source_id = self._get_str(input_payload, "repo_source_id")
+        git_url = self._get_str(input_payload, "git_url")
+
+        if repo_source_id is None and git_url is None:
+            raise InvalidTaskPayloadError(
+                "repo_insight tasks require either git_url or repo_source_id.",
+                details={"task_type": task_type},
+            )
+
+        existing_repo_source: RepoSource | None = None
+        if repo_source_id is not None:
+            existing_repo_source = repo_source_repo.get(repo_source_id)
+            if existing_repo_source is None:
+                raise RepoSourceNotFoundError(
+                    "The referenced repo source does not exist.",
+                    details={"repo_source_id": repo_source_id},
+                )
+            if existing_repo_source.workspace_id != workspace.id:
+                raise RepoSourceWorkspaceMismatchError(
+                    "The referenced repo source does not belong to the workspace.",
+                    details={
+                        "repo_source_id": repo_source_id,
+                        "workspace_id": workspace.id,
+                    },
+                )
+
+        if git_url is None:
+            return existing_repo_source
+
+        display_git_url = git_url.strip().rstrip("/")
+        canonical_git_url = self._canonicalize_git_url(display_git_url)
+        matched_repo_source = repo_source_repo.find_by_workspace_and_url(
+            workspace.id,
+            canonical_git_url,
+        )
+        if matched_repo_source is None:
+            matched_repo_source = repo_source_repo.add(
+                RepoSource(
+                    workspace_id=workspace.id,
+                    canonical_git_url=canonical_git_url,
+                    display_git_url=display_git_url,
+                    last_snapshot_status="pending",
+                )
+            )
+
+        if (
+            existing_repo_source is not None
+            and existing_repo_source.id != matched_repo_source.id
+        ):
+            raise RepoSourceWorkspaceMismatchError(
+                "The supplied repo_source_id does not match the provided git_url.",
+                details={
+                    "repo_source_id": existing_repo_source.id,
+                    "git_url": display_git_url,
+                },
+            )
+
+        return matched_repo_source
+
+    def _validate_rag_qa_input(self, input_payload: dict[str, Any]) -> None:
+        if self._get_str(input_payload, "git_url") or self._get_str(
+            input_payload,
+            "repo_source_id",
+        ):
+            raise TaskTypeInputMismatchError(
+                "The supplied task_type does not match the input payload.",
+                details={"task_type": "rag_qa"},
+            )
+
+    def _allowed_resolutions(self, approval_kind: str) -> set[str]:
+        if approval_kind == "plan_confirmation":
+            return {"approved", "rejected"}
+        if approval_kind == "wiki_apply":
+            return {"approved", "rejected", "skipped"}
+        return {"approved", "rejected"}
+
+    def _canonicalize_git_url(self, git_url: str) -> str:
+        normalized = git_url.strip().rstrip("/")
+        if not normalized:
+            raise InvalidTaskPayloadError(
+                "git_url cannot be empty.",
+                details={"field": "git_url"},
+            )
+        if normalized.endswith(".git"):
+            return normalized
+        return f"{normalized}.git"
+
+    def _get_str(
+        self,
+        payload: dict[str, Any],
+        key: str,
+    ) -> str | None:
+        value = payload.get(key)
+        if value is None:
+            return None
+        if not isinstance(value, str):
+            raise InvalidTaskPayloadError(
+                "The request payload contains an invalid field type.",
+                details={"field": key},
+            )
+        stripped = value.strip()
+        return stripped or None
