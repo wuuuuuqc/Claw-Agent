@@ -8,3 +8,4 @@ node_modules/
 dist/
 .venv/
 services/backend/.venv/
+services/backend/claw_agent.db

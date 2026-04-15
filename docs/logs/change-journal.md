@@ -447,3 +447,31 @@
 - 说明：
   - 本次改动属于 Phase 1 / P1.2 的最小实现落地，不改变产品事实源、任务类型或非目标范围
   - 已验证项包括：`npm.cmd install`、`npm.cmd run build`、`python scripts/validate_harness.py`，以及 `vite preview` 下 `/`、`/workspaces`、`/tasks/demo-task`、`/wiki`、`/tools` 的 HTTP 200 路由冒烟验证
+
+### Entry 021
+
+- 目标：完成 Phase 1 / P1.3，建立后端数据模型骨架、数据库装配与 repository 层
+- 涉及文件：
+  - `.gitignore`
+  - `README.md`
+  - `services/backend/pyproject.toml`
+  - `services/backend/README.md`
+  - `services/backend/app/config.py`
+  - `services/backend/app/storage/__init__.py`
+  - `services/backend/app/storage/database.py`
+  - `services/backend/app/storage/ids.py`
+  - `services/backend/app/storage/models/`
+  - `services/backend/app/storage/repos/`
+  - `services/backend/tests/test_storage.py`
+  - `docs/plans/claw-agent-v1-implementation-plan.md`
+  - `docs/logs/change-journal.md`
+- Git 状态：
+  - 当前分支：`main`
+  - 当前仓库最近检查点：`a66daa4`
+  - 本次改动属于 Phase 1 / P1.3 的后端持久化骨架落地，不改变产品边界、任务类型或默认非目标范围
+- 回滚方式：
+  - 在尚未创建提交前，如需回滚本次改动，删除 `services/backend/app/storage/models/`、`services/backend/app/storage/repos/`、`services/backend/app/storage/database.py`、`services/backend/app/storage/ids.py` 与 `services/backend/tests/test_storage.py`，并将 `README.md`、`services/backend/pyproject.toml`、`services/backend/README.md`、`services/backend/app/config.py`、`services/backend/app/storage/__init__.py`、`docs/plans/claw-agent-v1-implementation-plan.md` 恢复到不包含 P1.3 的上一版本，同时删除本条 journal 记录
+  - 在后续创建提交后，优先使用 `git revert <commit>` 回滚，不要使用 `git reset --hard`
+- 说明：
+  - 本次改动选择以 SQLAlchemy 2.0 + SQLite 跑通最小持久化骨架，后续仍可在不改变对象合同的前提下扩展到更完整的 PostgreSQL 配置
+  - 已验证项包括：`services/backend/.venv/Scripts/python -m pip install -e \"services/backend[dev]\"`、`services/backend/.venv/Scripts/python -m pytest services/backend/tests`，其中 `test_storage.py` 验证了模型字段、最小 CRUD 和 `RepoSource(workspace_id + canonical_git_url)` 唯一约束

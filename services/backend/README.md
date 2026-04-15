@@ -7,7 +7,13 @@
 - FastAPI API 入口
 - 健康检查接口 `GET /healthz`
 - 最小 worker 入口与启动日志
+- SQLAlchemy 数据模型骨架与 repository 层
 - `runtime` / `storage` / `events` 包级骨架
+
+## 默认数据库
+
+- 默认数据库 URL 由 `CLAW_DATABASE_URL` 控制
+- 未显式设置时，后端默认使用 `services/backend/claw_agent.db`
 
 ## 本地启动
 
@@ -35,3 +41,8 @@ py -3.11 -m venv .venv
 .\.venv\Scripts\python -m app.worker --once
 ```
 
+5. 运行后端测试：
+
+```powershell
+.\.venv\Scripts\python -m pytest tests
+```

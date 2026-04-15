@@ -977,12 +977,12 @@
 | 阶段 | 工作包总数 | 已完成 | 进行中 | 进度 |
 | --- | --- | --- | --- | --- |
 | Phase 0 | 4 | 4 | 0 | 100% |
-| Phase 1 | 6 | 2 | 0 | 33% |
+| Phase 1 | 6 | 3 | 0 | 50% |
 | Phase 2 | 6 | 0 | 0 | 0% |
 | Phase 3 | 5 | 0 | 0 | 0% |
 | Phase 4 | 3 | 0 | 0 | 0% |
 | Phase 5 | 3 | 0 | 0 | 0% |
-| 总计 | 27 | 6 | 0 | 22% |
+| 总计 | 27 | 7 | 0 | 26% |
 
 ### Phase 0：任务完成情况
 
@@ -999,7 +999,7 @@
 | --- | --- | --- | --- | --- |
 | P1.1 | 后端工程骨架 | [x] | 2026-04-15 | `services/backend/` 已提供 FastAPI API 入口、`GET /healthz`、worker 入口与本地启动说明；已通过 `python scripts/validate_harness.py`、`services/backend/.venv/Scripts/python -m pytest services/backend/tests`、真实 `uvicorn` 启动与 `services/backend/.venv/Scripts/python -m app.worker --once` 验证 |
 | P1.2 | 前端工程骨架 | [x] | 2026-04-15 | `apps/web/` 已提供 React + TypeScript + Vite 工程入口、Workspace / Workbench / Task / Wiki / Tool 路由壳、API 客户端骨架与 SSE 订阅入口；已通过 `npm.cmd install`、`npm.cmd run build`，并通过 `vite preview` 对 `/`、`/workspaces`、`/tasks/demo-task`、`/wiki`、`/tools` 的 HTTP 200 冒烟验证 |
-| P1.3 | 数据模型骨架 | [ ] |  |  |
+| P1.3 | 数据模型骨架 | [x] | 2026-04-15 | `services/backend/app/storage/` 已提供 SQLAlchemy 数据模型、数据库装配与 repository 层；已通过 `services/backend/.venv/Scripts/python -m pip install -e \"services/backend[dev]\"` 和 `services/backend/.venv/Scripts/python -m pytest services/backend/tests`，其中 `test_storage.py` 覆盖模型字段、最小 CRUD 与 RepoSource 去重约束 |
 | P1.4 | 任务创建、路由与状态机骨架 | [ ] |  |  |
 | P1.5 | 事件包络、回放与 SSE 骨架 | [ ] |  |  |
 | P1.6 | 工具定义与连通性测试骨架 | [ ] |  |  |

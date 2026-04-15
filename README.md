@@ -65,6 +65,11 @@ Claw Agent 是一个以学习 Agent 框架为主要目标、同时保持真实�
 - `services/backend/` 提供后端最小工程骨架、FastAPI API 入口与 worker 入口
 - `apps/web/` 提供前端最小工程骨架、基础路由壳、API 客户端与 SSE 订阅入口
 
+当前已继续完成 `Phase 1 / P1.3`：
+
+- `services/backend/app/storage/` 提供 SQLAlchemy 数据模型骨架、数据库装配与 repository 层
+- 后端已具备 Workspace、RepoSource、Task、TaskPlan、TaskEvent、TaskResult、ToolDefinition、ApprovalRequest、WikiPage、WikiRevision、WikiProposal 的最小持久化能力
+
 当前默认技术方向：
 
 - 运行时编排优先使用 LangGraph
