@@ -373,3 +373,23 @@
 - 说明：
   - 本次改动不新增产品能力边界，只把 `P1.1` 的完成证据同步到计划文档
   - 已验证项包括：`python scripts/validate_harness.py`、`services/backend/.venv/Scripts/python -m pytest services/backend/tests`、真实 `uvicorn` 启动后的 `GET /healthz` 成功返回，以及 `services/backend/.venv/Scripts/python -m app.worker --once` 的 worker boot 日志
+
+### Entry 018
+
+- 目标：把“已验证的 `P*.x` 工作包必须立即提交独立 Git checkpoint，中间态不得冒充完成态”的规则固化到仓库治理文档
+- 涉及文件：
+  - `AGENTS.md`
+  - `skills/git-version-control/SKILL.md`
+  - `docs/architecture/repo-harness-architecture.md`
+  - `docs/plans/claw-agent-v1-implementation-plan.md`
+  - `docs/logs/change-journal.md`
+- Git 状态：
+  - 当前分支：`main`
+  - 当前仓库已形成首个提交检查点：`94a31b1`
+  - 本次改动属于仓库治理规则收紧，不改变产品范围、系统边界与任务类型
+- 回滚方式：
+  - 在尚未创建提交前，如需回滚本次改动，将上述文档恢复到不包含“`P*.x` 工作包验证通过后立即提交独立 commit checkpoint”规则的上一版本，并删除本条 journal 记录
+  - 在后续创建提交后，优先使用 `git revert <commit>` 回滚，不要使用 `git reset --hard`
+- 说明：
+  - 本次改动用于把用户新确认的协作规则写入仓库默认流程、Git skill 与实施计划维护规则
+  - 该规则强调三件事必须同时成立：工作包完成、验证证据存在、独立 Git commit 已创建；journal 继续作为可读回滚索引保留
