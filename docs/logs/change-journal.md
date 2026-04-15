@@ -1,0 +1,375 @@
+# Change Journal
+
+本文件记录仓库级结构调整、流程约束变更、技能新增与其他需要可回滚线索的重要修改。
+
+记录要求：
+
+- 每次重要改动至少记录一次
+- 记录目标、涉及文件、当前 Git 状态与回滚方式
+- 已有 Git 提交后，优先使用 `git revert` 或回到检查点分支进行回滚
+- 未形成 Git 提交前，必须写清楚手动回滚方式
+
+## 2026-04-14
+
+### Entry 001
+
+- 目标：初始化仓库级 Harness Engineering skills、使用约束、变更日志与 Git 基线
+- 涉及文件：
+  - `AGENTS.md`
+  - `docs/logs/change-journal.md`
+  - `skills/harness-gap-analysis/SKILL.md`
+  - `skills/agent-legibility-first/SKILL.md`
+  - `skills/doc-sync-and-source-of-truth/SKILL.md`
+  - `skills/mechanize-the-rule/SKILL.md`
+  - `skills/agent-observable-validation/SKILL.md`
+  - `skills/git-version-control/SKILL.md`
+- Git 状态：
+  - 仓库已于本次工作中初始化为 Git 仓库
+  - 当前分支：`main`
+  - 本机尚未配置 `git config user.name` / `git config user.email`，因此尚未自动创建提交检查点
+- 回滚方式：
+  - 在尚未创建提交前，如需回滚本次改动，删除 `skills/` 目录、删除 `docs/logs/change-journal.md` 中本条记录，并将 `AGENTS.md` 恢复到不含项目级 skills 约束的版本
+  - 在后续创建提交后，优先使用 `git revert <commit>` 回滚，不要使用 `git reset --hard`
+- 说明：
+  - 当前产品事实源仍为 `docs/specs/claw-agent-v1-spec.md`
+  - 当前新增 skills 为项目级 repo-local skills，不替代已有 `superpowers`，而是补充 Harness Engineering 所需的仓库判断与约束
+
+### Entry 002
+
+- 目标：为本地仓库配置 Git 远程仓库 `origin`
+- 涉及文件：
+  - `docs/logs/change-journal.md`
+- Git 状态：
+  - 本地仓库已初始化，当前分支：`main`
+  - 远程仓库目标：`https://github.com/wuuuuuqc/Claw-Agent.git`
+  - 远端当前未发现现有分支头，按空仓库处理
+  - 本机仍未配置 `git config user.name` / `git config user.email`
+- 回滚方式：
+  - 如需撤销远程绑定，执行 `git remote remove origin`
+  - 若仅需修改远程地址，执行 `git remote set-url origin <new-url>`
+- 说明：
+  - 本次只配置远程，不创建提交、不推送
+  - 后续若要创建初始提交，需要先配置 Git 身份信息
+
+### Entry 003
+
+- 目标：为当前仓库补充本地 Git 身份配置
+- 涉及文件：
+  - `docs/logs/change-journal.md`
+- Git 状态：
+  - 当前分支：`main`
+  - 配置范围：仅当前仓库（`--local`）
+  - 目标身份：
+    - `user.name = nomyA`
+    - `user.email = 1097338256@qq.com`
+- 回滚方式：
+  - 如需移除本地身份，执行：
+    - `git config --local --unset user.name`
+    - `git config --local --unset user.email`
+  - 如需替换身份，执行新的 `git config --local user.name ...` 与 `git config --local user.email ...`
+- 说明：
+  - 本次仅补本仓库身份配置，不修改全局 Git 设置
+  - 身份配置完成后，本仓库即可创建本地提交检查点
+
+### Entry 004
+
+- 目标：新增“设计阶段子 agent 审查”项目级 skill，并将其纳入仓库约束
+- 涉及文件：
+  - `skills/subagent-design-review/SKILL.md`
+  - `AGENTS.md`
+  - `docs/logs/change-journal.md`
+- Git 状态：
+  - 当前分支：`main`
+  - 本地 Git 身份已配置
+  - 当前仍未创建提交检查点
+- 回滚方式：
+  - 删除 `skills/subagent-design-review/`
+  - 从 `AGENTS.md` 中移除该 skill 的列表项与使用约束
+  - 删除本条 journal 记录
+  - 若后续已形成提交，优先使用 `git revert <commit>`
+- 说明：
+  - 本 skill 用于在规格、设计、架构说明与实施计划定稿前，调用独立子 agent 做设计审查
+  - 它不替代 `superpowers:brainstorming` 或 `superpowers:writing-plans`，而是在设计与计划草稿已经存在时提供独立审查回路
+
+### Entry 005
+
+- 目标：将 V1 事实源从“代码仓分析中心”重构为“工作空间中心、任务类型可扩展、以 Repo Insight 为主场景的学习型 Agent”
+- 涉及文件：
+  - `docs/specs/claw-agent-v1-spec.md`
+  - `AGENTS.md`
+  - `docs/logs/change-journal.md`
+- Git 状态：
+  - 当前分支：`main`
+  - 当前仓库仍未形成首个提交检查点
+  - 本次修改前后均存在未跟踪文件，仓库整体仍处于初始化后的早期文档阶段
+- 回滚方式：
+  - 在尚未创建提交前，如需回滚本次改动，手动将 `docs/specs/claw-agent-v1-spec.md` 恢复到上一版内容，将 `AGENTS.md` 中关于工作空间中心、任务类型扩展、Repo Insight / RAG QA 的描述恢复为旧版本，并删除本条 journal 记录
+  - 在后续创建提交后，优先使用 `git revert <commit>` 回滚，不要使用 `git reset --hard`
+- 说明：
+  - 当前事实源仍为 `docs/specs/claw-agent-v1-spec.md`，但其内容已按新的产品方向整体重写
+  - 新的 V1 默认方向强调：工作空间工作台、显式计划、半自动执行、风险审批、wiki 沉淀、`repo_insight` 主任务类型、通过 MCP 接入的 `rag_qa`
+
+### Entry 006
+
+- 目标：将 skill / prompt 设计明确为“渐进披露、按需加载”，避免默认全量注入上下文窗口
+- 涉及文件：
+  - `docs/specs/claw-agent-v1-spec.md`
+  - `AGENTS.md`
+  - `docs/logs/change-journal.md`
+- Git 状态：
+  - 当前分支：`main`
+  - 当前仓库仍未形成首个提交检查点
+  - 仓库整体仍处于初始化后的文档阶段，存在未跟踪文件
+- 回滚方式：
+  - 在尚未创建提交前，如需回滚本次改动，手动删除 `docs/specs/claw-agent-v1-spec.md` 中关于 `Skill / Instruction Layer` 和“渐进披露”默认决策的描述，将 `AGENTS.md` 中对应入口约束恢复为前一版本，并删除本条 journal 记录
+  - 在后续创建提交后，优先使用 `git revert <commit>` 回滚，不要使用 `git reset --hard`
+- 说明：
+  - 本次改动属于默认策略变化，不新增独立事实源
+  - 当前锁定方向为：skill / prompt 资产只按任务类型、当前阶段和最小必要上下文进行加载，不采用默认全量加载策略
+
+### Entry 007
+
+- 目标：为 repo-local skills 建立“默认最小装配 + 阶段 / 信号按需加载”的仓库级路由规则
+- 涉及文件：
+  - `AGENTS.md`
+  - `docs/logs/change-journal.md`
+- Git 状态：
+  - 当前分支：`main`
+  - 当前仓库仍未形成首个提交检查点
+  - 仓库整体仍处于初始化后的文档阶段，存在未跟踪文件
+- 回滚方式：
+  - 在尚未创建提交前，如需回滚本次改动，手动删除 `AGENTS.md` 中的 `Repo-Local Skill 装配` 章节，将 `Skills 使用约束`、`推荐顺序` 与 `当前建议` 恢复为前一版本，并删除本条 journal 记录
+  - 在后续创建提交后，优先使用 `git revert <commit>` 回滚，不要使用 `git reset --hard`
+- 说明：
+  - 本次改动只影响仓库级 skill 导航与装配规则，不改变产品事实源
+  - 当前默认最小装配集合为：`AGENTS.md`、`docs/specs/claw-agent-v1-spec.md`、`skills/git-version-control/SKILL.md`
+  - 其余 repo-local skills 改为通过 `AGENTS.md` 中的阶段路由与问题信号按需加载，不再默认全量预读
+
+### Entry 008
+
+- 目标：为当前仓库补齐 Harness 设计基线、改进计划与最小机械校验回路，并把 `harness-engineering-zh` 纳入正式路由
+- 涉及文件：
+  - `AGENTS.md`
+  - `docs/architecture/repo-harness-architecture.md`
+  - `docs/plans/repo-harness-improvement-plan.md`
+  - `scripts/validate_harness.py`
+  - `docs/logs/change-journal.md`
+- Git 状态：
+  - 当前分支：`main`
+  - 当前仓库仍未形成首个提交检查点
+  - 仓库整体仍处于规格/设计主导阶段，存在未跟踪文件
+- 回滚方式：
+  - 在尚未创建提交前，如需回滚本次改动，手动删除 `docs/architecture/repo-harness-architecture.md`、`docs/plans/repo-harness-improvement-plan.md` 与 `scripts/validate_harness.py`
+  - 将 `AGENTS.md` 中关于 Harness 设计基线、`harness-engineering-zh` 路由、目录启用状态与校验命令的内容恢复到前一版本
+  - 删除本条 journal 记录
+  - 在后续创建提交后，优先使用 `git revert <commit>` 回滚，不要使用 `git reset --hard`
+- 说明：
+  - 本次改动不改变产品 SPEC 与 V1 边界，只补强仓库级 Harness 的可读性与可验证性
+  - 当前新增的校验脚本只负责仓库级结构与文档约束，不替代未来的实现测试、运行验证或 CI
+  - `skills/harness-engineering-zh/SKILL.md` 现在被正式纳入仓库路由，用于直接处理 Harness Engineering 任务
+
+### Entry 009
+
+- 目标：补充人类读者入口 `README.md`，并将更多稳定的 Harness 规则机械化到 `scripts/validate_harness.py`
+- 涉及文件：
+  - `README.md`
+  - `AGENTS.md`
+  - `docs/architecture/repo-harness-architecture.md`
+  - `docs/plans/repo-harness-improvement-plan.md`
+  - `scripts/validate_harness.py`
+  - `docs/logs/change-journal.md`
+- Git 状态：
+  - 当前分支：`main`
+  - 当前仓库仍未形成首个提交检查点
+  - 仓库整体仍处于规格/设计主导阶段，存在未跟踪文件
+- 回滚方式：
+  - 在尚未创建提交前，如需回滚本次改动，删除 `README.md`
+  - 将 `AGENTS.md`、`docs/architecture/repo-harness-architecture.md`、`docs/plans/repo-harness-improvement-plan.md` 中关于 `README.md` 的导航说明恢复到前一版本
+  - 将 `scripts/validate_harness.py` 恢复为不校验 `README.md`、文档元数据、AGENTS 行数与 journal 编号的前一版本
+  - 删除本条 journal 记录
+  - 在后续创建提交后，优先使用 `git revert <commit>` 回滚，不要使用 `git reset --hard`
+- 说明：
+  - `README.md` 只作为人类读者与仓库首页访客的轻量入口，不替代 `AGENTS.md` 或产品规格
+  - 当前新增的机械校验属于稳定仓库规则：入口路径、文档元数据、AGENTS 体量和 journal 编号
+  - 本次改动仍不改变产品 SPEC 与 V1 默认边界
+
+### Entry 010
+
+- 目标：补充 V1 系统架构说明与实施计划，解决“从 SPEC 到实现落点”之间的桥接缺口，并同步仓库导航
+- 涉及文件：
+  - `AGENTS.md`
+  - `README.md`
+  - `docs/architecture/repo-harness-architecture.md`
+  - `docs/architecture/claw-agent-v1-system-architecture.md`
+  - `docs/plans/repo-harness-improvement-plan.md`
+  - `docs/plans/claw-agent-v1-implementation-plan.md`
+  - `scripts/validate_harness.py`
+  - `docs/logs/change-journal.md`
+- Git 状态：
+  - 当前分支：`main`
+  - 当前仓库仍未形成首个提交检查点
+  - 当前仍处于文档先行阶段，尚未开始正式实现代码落地
+- 回滚方式：
+  - 在尚未创建提交前，如需回滚本次改动，删除 `docs/architecture/claw-agent-v1-system-architecture.md` 与 `docs/plans/claw-agent-v1-implementation-plan.md`
+  - 将 `AGENTS.md`、`README.md`、`docs/architecture/repo-harness-architecture.md`、`docs/plans/repo-harness-improvement-plan.md`、`scripts/validate_harness.py` 恢复到不引用上述新文档的前一版本
+  - 删除本条 journal 记录
+  - 在后续创建提交后，优先使用 `git revert <commit>` 回滚，不要使用 `git reset --hard`
+- 说明：
+  - 本次改动不改变 V1 产品边界，而是把现有 SPEC 进一步桥接成可实现的系统设计与实施顺序
+  - 新增文档主要收敛了模块边界、任务类型合同、状态机、审批模型、事件协议与阶段性交付路径
+  - 当前改动完成后，准备实现的 agent 应同时阅读 SPEC、系统架构文档与实施计划
+
+### Entry 011
+
+- 目标：将 V1 实施计划从“工作包级阶段拆分”进一步细化为“工作包 + 包内拆单顺序”，使其更接近 DEV_SPEC 风格的执行蓝图
+- 涉及文件：
+  - `docs/plans/claw-agent-v1-implementation-plan.md`
+  - `docs/logs/change-journal.md`
+- Git 状态：
+  - 当前分支：`main`
+  - 当前仓库仍未形成首个提交检查点
+  - 当前仍处于文档先行阶段，尚未开始正式代码实现
+- 回滚方式：
+  - 在尚未创建提交前，如需回滚本次改动，将 `docs/plans/claw-agent-v1-implementation-plan.md` 恢复到仅包含阶段与工作包、尚未加入“拆单顺序”与执行粒度说明的上一版本
+  - 删除本条 journal 记录
+  - 在后续创建提交后，优先使用 `git revert <commit>` 回滚，不要使用 `git reset --hard`
+- 说明：
+  - 本次改动不改变 `docs/specs/claw-agent-v1-spec.md` 中的 V1 产品边界，也不新增事实源
+  - 本次细化主要新增了三层执行粒度说明、各工作包内部的推荐拆分顺序、进入 Phase 1 前的阻塞项检查，以及各阶段的最小验证样例
+  - 重点加强了 Phase 1 与 Phase 2 的实现可分配性，同时把只读仓库约束、secret 不暴露等高风险边界更早前置到阶段样例验证中
+
+### Entry 012
+
+- 目标：参考 `DEV_SPEC.md` 为 V1 实施计划补充可持续维护的“任务完成情况”与总体进度跟踪
+- 涉及文件：
+  - `docs/plans/claw-agent-v1-implementation-plan.md`
+  - `docs/logs/change-journal.md`
+- Git 状态：
+  - 当前分支：`main`
+  - 当前仓库仍未形成首个提交检查点
+  - 当前仍处于文档先行阶段，尚未开始正式代码实现
+- 回滚方式：
+  - 在尚未创建提交前，如需回滚本次改动，从 `docs/plans/claw-agent-v1-implementation-plan.md` 中移除“任务完成情况维护”章节、总体进度表与各 Phase 的状态表
+  - 删除本条 journal 记录
+  - 在后续创建提交后，优先使用 `git revert <commit>` 回滚，不要使用 `git reset --hard`
+- 说明：
+  - 本次改动不改变产品边界，不新增事实源，只增强实施计划的进度治理能力
+  - 当前状态表采用 `DEV_SPEC.md` 风格的 `[ ] / [~] / [x]` 标记，并额外补充“证据 / 备注”列，以适配本仓库对最小可证明验证的要求
+
+### Entry 013
+
+- 目标：为当前仓库补充面向学习者的技术学习手册，并将其纳入仓库导航入口
+- 涉及文件：
+  - `docs/architecture/claw-agent-v1-technical-study-guide.md`
+  - `AGENTS.md`
+  - `README.md`
+  - `docs/logs/change-journal.md`
+- Git 状态：
+  - 当前分支：`main`
+  - 当前仓库仍未形成首个提交检查点
+  - 当前仍处于文档先行阶段，尚未开始正式代码实现
+- 回滚方式：
+  - 在尚未创建提交前，如需回滚本次改动，删除 `docs/architecture/claw-agent-v1-technical-study-guide.md`
+  - 将 `AGENTS.md` 与 `README.md` 中对该学习手册的导航入口移除
+  - 删除本条 journal 记录
+  - 在后续创建提交后，优先使用 `git revert <commit>` 回滚，不要使用 `git reset --hard`
+- 说明：
+  - 本次改动不改变 `docs/specs/claw-agent-v1-spec.md` 的事实源地位
+  - 新增文档仅用于学习导读、技术理解和阅读路径桥接，不引入新的产品边界、对象合同或默认策略
+
+### Entry 014
+
+- 目标：继续增强技术学习手册，补充术语表、对象关系速览、分阶段学习检查清单与练习题
+- 涉及文件：
+  - `docs/architecture/claw-agent-v1-technical-study-guide.md`
+  - `docs/logs/change-journal.md`
+- Git 状态：
+  - 当前分支：`main`
+  - 当前仓库仍未形成首个提交检查点
+  - 当前仍处于文档先行阶段，尚未开始正式代码实现
+- 回滚方式：
+  - 在尚未创建提交前，如需回滚本次改动，将 `docs/architecture/claw-agent-v1-technical-study-guide.md` 恢复到不含术语表、对象关系图和学习检查清单的上一版本
+  - 删除本条 journal 记录
+  - 在后续创建提交后，优先使用 `git revert <commit>` 回滚，不要使用 `git reset --hard`
+- 说明：
+  - 本次改动只增强学习体验，不改变产品事实、系统边界或实施顺序
+  - 新增内容的目的，是让学习者能把规格、架构和实施计划转成可自测、可复述、可练习的知识结构
+
+### Entry 015
+
+- 目标：补充实现级的运行时与 API 合同文档，并将其纳入系统设计基线与仓库级校验范围
+- 涉及文件：
+  - `docs/architecture/claw-agent-v1-runtime-and-api-contract.md`
+  - `docs/architecture/claw-agent-v1-system-architecture.md`
+  - `docs/architecture/claw-agent-v1-technical-study-guide.md`
+  - `docs/plans/claw-agent-v1-implementation-plan.md`
+  - `AGENTS.md`
+  - `README.md`
+  - `scripts/validate_harness.py`
+  - `docs/logs/change-journal.md`
+- Git 状态：
+  - 当前分支：`main`
+  - 当前仓库仍未形成首个提交检查点
+  - 当前仍处于文档先行阶段，尚未开始正式代码实现
+- 回滚方式：
+  - 在尚未创建提交前，如需回滚本次改动，删除 `docs/architecture/claw-agent-v1-runtime-and-api-contract.md`
+  - 将 `docs/architecture/claw-agent-v1-system-architecture.md`、`docs/architecture/claw-agent-v1-technical-study-guide.md`、`docs/plans/claw-agent-v1-implementation-plan.md`、`AGENTS.md`、`README.md` 恢复到不引用该文档的上一版本
+  - 将 `scripts/validate_harness.py` 恢复到不校验该文档与学习手册路径/引用的上一版本
+  - 删除本条 journal 记录
+  - 在后续创建提交后，优先使用 `git revert <commit>` 回滚，不要使用 `git reset --hard`
+- 说明：
+  - 本次改动不改变 `docs/specs/claw-agent-v1-spec.md` 的事实源地位
+  - 新增文档用于把创建任务、审批解析、事件读写和错误合同细化到更接近实现的粒度，服务于 Phase 1 与 Phase 2 的实际落地
+
+## 2026-04-15
+
+### Entry 016
+
+- 目标：启动 Phase 1 / P1.1，创建 `services/backend` 最小工程骨架、FastAPI API 入口、worker 入口与本地启动说明
+- 涉及文件：
+  - `.gitignore`
+  - `README.md`
+  - `AGENTS.md`
+  - `services/backend/pyproject.toml`
+  - `services/backend/README.md`
+  - `services/backend/app/__init__.py`
+  - `services/backend/app/config.py`
+  - `services/backend/app/bootstrap.py`
+  - `services/backend/app/api/__init__.py`
+  - `services/backend/app/api/main.py`
+  - `services/backend/app/api/routes/__init__.py`
+  - `services/backend/app/api/routes/health.py`
+  - `services/backend/app/runtime/__init__.py`
+  - `services/backend/app/storage/__init__.py`
+  - `services/backend/app/events/__init__.py`
+  - `services/backend/app/worker.py`
+  - `services/backend/tests/test_health.py`
+  - `docs/logs/change-journal.md`
+- Git 状态：
+  - 当前分支：`main`
+  - 当前仓库仍未形成首个提交检查点
+  - 当前改动将首次引入 `services/backend/` 作为真实代码根目录
+- 回滚方式：
+  - 在尚未创建提交前，如需回滚本次改动，删除 `services/backend/` 目录，将 `README.md` 与 `AGENTS.md` 中关于后端骨架和 `services/backend/` 的导航说明恢复到前一版本，删除 `.gitignore` 中针对 Python / venv 的新增条目，并删除本条 journal 记录
+  - 在后续创建提交后，优先使用 `git revert <commit>` 回滚，不要使用 `git reset --hard`
+- 说明：
+  - 本次改动属于 Phase 1 / P1.1 的最小实现落地，不改变产品事实源与系统边界
+  - 当前目标是先建立可启动、可验证、可继续扩展的后端骨架，不提前实现 Task Router、Planner、Executor、Tool Registry 等业务模块
+
+### Entry 017
+
+- 目标：完成 P1.1 的最小可观察验证，并把验证证据回写到实施计划
+- 涉及文件：
+  - `docs/plans/claw-agent-v1-implementation-plan.md`
+  - `docs/logs/change-journal.md`
+- Git 状态：
+  - 当前分支：`main`
+  - 当前仓库仍未形成首个提交检查点
+  - `services/backend/` 骨架已通过本地校验、测试与启动验证
+- 回滚方式：
+  - 在尚未创建提交前，如需回滚本次改动，将 `docs/plans/claw-agent-v1-implementation-plan.md` 中 `P1.1` 的完成状态、日期与证据恢复到更新前状态
+  - 删除本条 journal 记录
+  - 在后续创建提交后，优先使用 `git revert <commit>` 回滚，不要使用 `git reset --hard`
+- 说明：
+  - 本次改动不新增产品能力边界，只把 `P1.1` 的完成证据同步到计划文档
+  - 已验证项包括：`python scripts/validate_harness.py`、`services/backend/.venv/Scripts/python -m pytest services/backend/tests`、真实 `uvicorn` 启动后的 `GET /healthz` 成功返回，以及 `services/backend/.venv/Scripts/python -m app.worker --once` 的 worker boot 日志

@@ -1,0 +1,85 @@
+# Claw Agent
+
+Claw Agent 是一个以学习 Agent 框架为主要目标、同时保持真实可用性的自托管 Web Agent 项目。
+
+当前仓库仍处于“从规格到落地实现之前”的阶段。现阶段的重点不是铺满实现脚手架，而是先把产品范围、系统边界和仓库级 Harness 建稳。
+
+## 当前重点
+
+- 以工作空间为中心的 Agent 工作台
+- 以任务类型扩展为骨架的产品结构
+- 以公开 Git 项目解读与 wiki 沉淀为主场景
+- 以外部 MCP 接入的 RAG 问答为第二任务类型
+
+## 先看哪里
+
+如果你是第一次进入仓库，建议按这个顺序：
+
+1. 阅读 `AGENTS.md`
+2. 阅读 `docs/specs/claw-agent-v1-spec.md`
+3. 如果任务与仓库治理或 agent 工作方式有关，再阅读：
+   - `docs/architecture/repo-harness-architecture.md`
+   - `docs/plans/repo-harness-improvement-plan.md`
+4. 如果你的目标是学习当前 V1 的系统结构、关键对象和主链路，再阅读：
+   - `docs/architecture/claw-agent-v1-technical-study-guide.md`
+5. 如果任务开始进入系统设计定稿、模块边界划分或实现准备，再阅读：
+   - `docs/architecture/claw-agent-v1-system-architecture.md`
+   - `docs/architecture/claw-agent-v1-runtime-and-api-contract.md`
+   - `docs/plans/claw-agent-v1-implementation-plan.md`
+6. 在结构性改动完成前，运行 `python scripts/validate_harness.py`
+
+## 当前事实源
+
+产品范围、默认决策和 V1 边界，以 `docs/specs/claw-agent-v1-spec.md` 为准。
+
+`AGENTS.md` 是仓库入口地图，不是完整事实数据库。
+仓库级 Harness 的设计与演进，分别下沉到：
+
+- `docs/architecture/repo-harness-architecture.md`
+- `docs/plans/repo-harness-improvement-plan.md`
+
+系统设计与实现准备的基线文档为：
+
+- `docs/architecture/claw-agent-v1-technical-study-guide.md`
+- `docs/architecture/claw-agent-v1-system-architecture.md`
+- `docs/architecture/claw-agent-v1-runtime-and-api-contract.md`
+- `docs/plans/claw-agent-v1-implementation-plan.md`
+
+## 当前目录
+
+- `AGENTS.md`：agent 入口地图与仓库级强约束
+- `docs/specs/`：产品规格与设计基线
+- `docs/architecture/`：仓库级 harness 设计基线与后续系统架构文档
+- `docs/plans/`：可执行计划与演进路线
+- `docs/logs/`：重要改动与回滚线索日志
+- `services/backend/`：后端最小工程骨架、FastAPI 入口与 worker 入口
+- `skills/`：项目级 repo-local skills
+- `scripts/`：仓库级校验脚本与辅助工具
+
+## 当前实现起点
+
+当前已进入 `Phase 1 / P1.1`，后端最小工程骨架从 `services/backend/` 起步。
+
+最小本地启动路径：
+
+1. `py -3.11 -m venv services/backend/.venv`
+2. `services/backend/.venv/Scripts/python -m pip install -e "services/backend[dev]"`
+3. `services/backend/.venv/Scripts/python -m uvicorn app.api.main:app --app-dir services/backend`
+4. `services/backend/.venv/Scripts/python -m app.worker --once`
+
+## 当前非目标
+
+当前仓库明确不把 V1 扩展为以下范围：
+
+- 多租户 SaaS
+- 私有仓库支持
+- 可写仓库操作
+- Shell 执行
+- 桌面级电脑操作自动化
+- 原生插件市场
+- 远程执行节点
+- 企业级 SSO
+- 定时工作流系统
+- 内建 RAG 系统实现
+
+如果某项改动需要引入这些能力，应先回到规格层讨论。
