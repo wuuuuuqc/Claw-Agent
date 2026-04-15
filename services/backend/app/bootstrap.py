@@ -12,6 +12,7 @@ from app.api.routes.tools import router as tools_router
 from app.application import ApplicationError
 from app.config import get_settings
 from app.events import TaskEventBroker, TaskEventService
+from app.repo_read import GitHubRepoReadProvider, RepoReadService
 from app.repo_sources.validation import HttpPublicRepoUrlValidator
 from app.runtime import TaskPlanningRuntime, TaskRouter, TaskStateMachine
 from app.storage import StorageRuntime, create_storage_runtime
@@ -41,6 +42,10 @@ def create_api_app(
     )
     app.state.tool_health_checker = ToolHealthChecker()
     app.state.public_repo_url_validator = HttpPublicRepoUrlValidator()
+    app.state.repo_read_service = RepoReadService(
+        storage=resolved_storage,
+        providers=[GitHubRepoReadProvider()],
+    )
 
     @app.exception_handler(ApplicationError)
     async def handle_application_error(

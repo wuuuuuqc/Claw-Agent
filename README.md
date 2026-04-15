@@ -98,6 +98,13 @@ Claw Agent 是一个以学习 Agent 框架为主要目标、同时保持真实�
 - `POST /tasks` 在处理 `repo_insight` 的 `git_url` 时，会先复用同一套 RepoSource 规范化规则，再进入 Planner
 - 当前仅接受公开 HTTP(S) Git 仓库 URL；SSH、带凭据 URL、本地地址与测试中标记为私有的仓库地址会被拒绝
 
+当前已继续完成 `Phase 2 / P2.2`：
+
+- `services/backend/app/repo_read/` 已提供只读仓库快照、目录读取、文件内容读取与变更型操作拒绝骨架
+- `RepoReadService` 会把快照信息回写到 `RepoSource.default_branch`、`last_snapshot_commit`、`last_snapshot_at` 与 `last_snapshot_status`
+- 当前 repo-read provider 先以 GitHub 托管的公开仓库为默认实现落地，便于后续继续扩展其他公开 Git host
+- 仓库脚本执行、依赖安装和写回路径在 repo-read 层会被显式拒绝
+
 当前默认技术方向：
 
 - 运行时编排优先使用 LangGraph

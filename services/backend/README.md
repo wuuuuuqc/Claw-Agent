@@ -16,6 +16,7 @@
 - `GET /tools`、`POST /tools`、`GET /tools/{tool_id}`、`PATCH /tools/{tool_id}`
 - `DELETE /tools/{tool_id}`、`POST /tools/{tool_id}/enable`、`POST /tools/{tool_id}/disable`
 - `POST /tools/{tool_id}/health-check`
+- `repo_read` 包级骨架与只读快照 / 文件读取能力
 - `runtime` / `storage` / `events` 包级骨架与最小事件流骨架
 
 ## 默认数据库
@@ -28,6 +29,9 @@
 - 当前已进入 `Phase 2 / P2.1`，公开仓库 URL 会先被规范化为持久化 `RepoSource`，再作为 `repo_insight` 后续链路的输入起点
 - `POST /repo-sources` 与 `POST /tasks` 共用同一套公开仓库校验与 `canonical_git_url` 去重逻辑
 - 当前只接受公开 HTTP(S) Git 仓库 URL；SSH、带凭据 URL 与本地地址会被拒绝
+- 当前 `P2.2` 已补上 repo-read 层，能读取只读仓库快照、目录与文件内容，并把快照元数据回写到 `RepoSource`
+- 当前 repo-read provider 先以 GitHub 托管的公开仓库为默认实现；其他公开 Git host 后续继续补 provider
+- 仓库脚本执行、依赖安装与写回仓库路径会在 repo-read 层被显式拒绝
 - 任务创建与计划审批链路会落库并暴露统一 `TaskEvent` 包络，可通过 replay API 与 SSE API 观察
 - 当前 SSE 骨架会在短暂空闲后结束，后续前端可基于最近 `sequence_no` 继续订阅
 - 工具定义已具备最小 CRUD、启停与健康检查骨架；当前健康检查只做配置级连通性模拟，不接真实 MCP 或外部执行

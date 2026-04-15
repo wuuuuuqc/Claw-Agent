@@ -596,3 +596,27 @@
   - 本次改动把原先散落在任务创建链路中的 Git URL 规范化逻辑收拢为显式 `RepoSourceApplicationService`，并让显式 `POST /repo-sources` 与隐式 `POST /tasks` 共用同一套校验与去重规则
   - 当前公开仓库校验骨架只接受公开 HTTP(S) Git URL；SSH、带凭据 URL、本地地址与测试中标记为私有的仓库地址会在进入 Planner 前被拒绝
   - 已验证项包括：`services/backend/.venv/Scripts/python -m pytest services/backend/tests` 与 `python scripts/validate_harness.py`；其中 `test_repo_sources_api.py` 覆盖公开 URL 规范化去重与私有 URL 拒绝，`test_tasks_api.py` 额外覆盖私有仓库地址不会进入任务规划阶段
+
+### Entry 026
+
+- 目标：完成 Phase 2 / P2.2，建立 Repo Read Layer、只读快照与目录 / 文件读取能力，并把只读边界固化为可验证行为
+- 涉及文件：
+  - `README.md`
+  - `services/backend/README.md`
+  - `docs/plans/claw-agent-v1-implementation-plan.md`
+  - `docs/logs/change-journal.md`
+  - `services/backend/app/bootstrap.py`
+  - `services/backend/app/repo_read/`
+  - `services/backend/tests/test_repo_read.py`
+- Git 状态：
+  - 当前分支：`main`
+  - 当前仓库最近检查点：`5a7f92f`
+  - 本次改动属于 Phase 2 / P2.2 的 repo-read 平台能力落地，不改变 V1 仅公开仓库、仅只读分析的既有产品边界
+- 回滚方式：
+  - 在尚未创建提交前，如需回滚本次改动，删除 `services/backend/app/repo_read/` 与 `services/backend/tests/test_repo_read.py`，并将 `README.md`、`services/backend/README.md`、`docs/plans/claw-agent-v1-implementation-plan.md` 与 `services/backend/app/bootstrap.py` 恢复到不包含 P2.2 的上一版本，同时删除本条 journal 记录
+  - 在后续创建提交后，优先使用 `git revert <commit>` 回滚，不要使用 `git reset --hard`
+- 说明：
+  - 本次改动把 repo-read 作为独立的只读层落地，当前提供只读快照、目录读取、文件内容读取和三类明确拒绝：脚本执行、依赖安装、仓库写回
+  - 当前 provider 先以 GitHub 托管公开仓库为默认实现，服务层与 provider 抽象已预留后续扩展其他公开 Git host 的位置
+  - 已验证项包括：`services/backend/.venv/Scripts/python -m pytest services/backend/tests` 与 `python scripts/validate_harness.py`；其中 `test_repo_read.py` 覆盖快照回写、目录读取、文件读取与三类拒绝路径
+  - 额外尝试过对真实 GitHub 公开仓库做冒烟验证，但当前环境访问 GitHub API 超时，因此该冒烟结果未作为工作包完成证据
