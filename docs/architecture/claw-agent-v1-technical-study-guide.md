@@ -31,6 +31,8 @@
   - 回答“接口怎么设计、审批怎么统一、事件怎么读写”
 - `docs/plans/claw-agent-v1-implementation-plan.md`
   - 回答“先做什么、后做什么、每个工作包怎么验收”
+- `docs/architecture/claw-agent-v1-work-package-learning-notes.md`
+  - 回答“某个已完成工作包应该怎样读代码、理解设计和自己验证”
 - 本文档
   - 回答“应该怎样理解这些文档，并把它们串成一个学习路径”
 
@@ -506,8 +508,9 @@ Repo Read Layer 只服务于公开 Git 仓库的只读分析。
 2. 再读系统架构，明确模块和对象怎么拆。
 3. 再读实施计划，只看当前准备推进的一个工作包。
 4. 每做完一个工作包，就把实施计划里的“任务完成情况”更新掉。
-5. 在 change journal 里留下回滚线索，不要只在脑中记住“我改过什么”。
-6. 进入运行时实现时，主动区分“框架提供的编排能力”和“仓库自己要长期维护的对象合同”。
+5. 每完成一个已验证通过的 `P*.x` 工作包，就同步更新 `docs/architecture/claw-agent-v1-work-package-learning-notes.md`。
+6. 在 change journal 里留下回滚线索，不要只在脑中记住“我改过什么”。
+7. 进入运行时实现时，主动区分“框架提供的编排能力”和“仓库自己要长期维护的对象合同”。
 
 ## 13. 常见误解
 
@@ -748,4 +751,5 @@ WikiProposal ──(批准后)──→ WikiPage ──→ WikiRevision
 - 如果 `docs/architecture/claw-agent-v1-system-architecture.md` 的模块、状态、对象合同改变，必须同步检查本文档
 - 如果 `docs/architecture/claw-agent-v1-runtime-and-api-contract.md` 的接口、审批或事件合同改变，必须同步检查本文档
 - 如果 `docs/plans/claw-agent-v1-implementation-plan.md` 的阶段、工作包或学习节奏发生明显变化，必须同步检查本文档
+- 如果新增已验证通过的 `P*.x` 工作包，应同步更新 `docs/architecture/claw-agent-v1-work-package-learning-notes.md`
 - 本文档只做学习桥接，不主动发明新边界、新对象或新默认策略

@@ -23,6 +23,7 @@ Claw Agent 是一个以学习 Agent 框架为主要目标、同时保持真实�
    - `docs/plans/repo-harness-improvement-plan.md`
 4. 如果你的目标是学习当前 V1 的系统结构、关键对象和主链路，再阅读：
    - `docs/architecture/claw-agent-v1-technical-study-guide.md`
+   - `docs/architecture/claw-agent-v1-work-package-learning-notes.md`
 5. 如果任务开始进入系统设计定稿、模块边界划分或实现准备，再阅读：
    - `docs/architecture/claw-agent-v1-system-architecture.md`
    - `docs/architecture/claw-agent-v1-runtime-and-api-contract.md`
@@ -42,6 +43,7 @@ Claw Agent 是一个以学习 Agent 框架为主要目标、同时保持真实�
 系统设计与实现准备的基线文档为：
 
 - `docs/architecture/claw-agent-v1-technical-study-guide.md`
+- `docs/architecture/claw-agent-v1-work-package-learning-notes.md`
 - `docs/architecture/claw-agent-v1-system-architecture.md`
 - `docs/architecture/claw-agent-v1-runtime-and-api-contract.md`
 - `docs/plans/claw-agent-v1-implementation-plan.md`

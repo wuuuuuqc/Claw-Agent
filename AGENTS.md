@@ -11,7 +11,7 @@
 - 以公开 Git 项目解读与 wiki 沉淀为主场景
 - 以外部 MCP 接入的 RAG 问答为第二任务类型
 
-当前项目仍处于早期规划阶段。仓库中的首要事实源不是代码，而是产品与系统规格文档。
+当前项目已进入按工作包推进的实现阶段。仓库中的首要事实源仍然不是“代码即事实”，而是产品与系统规格文档。
 
 在开始任何实现、重构、脚手架搭建或目录扩展之前，先阅读并遵循当前 SPEC。
 
@@ -52,6 +52,7 @@
 - `docs/architecture/claw-agent-v1-system-architecture.md`
 - `docs/architecture/claw-agent-v1-runtime-and-api-contract.md`
 - `docs/architecture/claw-agent-v1-technical-study-guide.md`
+- `docs/architecture/claw-agent-v1-work-package-learning-notes.md`
 - `docs/plans/claw-agent-v1-implementation-plan.md`
 
 其中：
@@ -59,18 +60,19 @@
 - `docs/architecture/claw-agent-v1-system-architecture.md` 负责实现前系统设计基线
 - `docs/architecture/claw-agent-v1-runtime-and-api-contract.md` 负责运行时与 API 合同细化
 - `docs/architecture/claw-agent-v1-technical-study-guide.md` 负责学习导读与技术理解，不是新的事实源
+- `docs/architecture/claw-agent-v1-work-package-learning-notes.md` 负责按已完成工作包沉淀细粒度学习记录，不是新的事实源
 - `docs/plans/claw-agent-v1-implementation-plan.md` 负责实施顺序、任务完成情况与验收路径
 
 上述文档负责把 SPEC 桥接到模块边界、接口合同、状态机、事件协议与实施顺序，不替代产品规格事实源。
 
 ## 当前阶段
 
-当前仓库处于 **Phase 1：平台基础骨架落地阶段**。
+当前仓库处于 **Phase 2：`repo_insight` 主链路纵向切片阶段**。
 
 这意味着：
 
-- 可以继续按 `docs/plans/claw-agent-v1-implementation-plan.md` 推进 `P1.x` 工作包
-- 可以围绕已存在的 `services/backend/` 与 `apps/web/` 补最小可验证能力
+- 可以继续按 `docs/plans/claw-agent-v1-implementation-plan.md` 推进 `P2.x` 工作包
+- 当前重心是把已形成的后端主链路继续接到前端最小可用路径
 - 仍应保持规格、架构、实现、验证和 journal 同步
 - 不应在没有明确计划或规格支撑的情况下跨阶段铺开大量业务模块或重型基础设施
 - 如果实现中暴露合同缺口，应先回到文档收敛，再继续编码
@@ -88,7 +90,8 @@
 5. 完成后做最小可证明的验证，不要在没有验证证据的情况下声称“已完成”
 6. 结构性改动完成前，运行 `python scripts/validate_harness.py` 或同等级别的最小仓库级校验
 7. 每完成一个 `P*.x` 工作包并验证通过后，立即创建一次独立 Git commit 检查点
-8. 没有验证证据的中间态，不要宣称对应工作包“已完成”，也不要随意以“工作包完成”名义提交
+8. 每完成一个 `P*.x` 工作包并验证通过后，同步更新 `docs/architecture/claw-agent-v1-work-package-learning-notes.md`
+9. 没有验证证据的中间态，不要宣称对应工作包“已完成”，也不要随意以“工作包完成”名义提交
 
 如果任务只是文档整理，也应保证文档之间口径一致，不要制造新的事实源冲突。
 
@@ -303,11 +306,12 @@
 3. 阅读 `skills/git-version-control/SKILL.md`
 4. 如果任务目标直接与 harness、repo-local skill 或 agent 工作方式相关，再阅读 `docs/architecture/repo-harness-architecture.md` 与 `docs/plans/repo-harness-improvement-plan.md`
 5. 如果任务目标包含学习当前系统设计，再阅读 `docs/architecture/claw-agent-v1-technical-study-guide.md`
-6. 如果任务开始进入系统设计定稿、模块边界划分或实现准备，再阅读 `docs/architecture/claw-agent-v1-system-architecture.md`、`docs/architecture/claw-agent-v1-runtime-and-api-contract.md` 与 `docs/plans/claw-agent-v1-implementation-plan.md`
-7. 用几句话总结当前产品目标与 V1 边界
-8. 判断当前处于哪个工作阶段
-9. 仅在命中问题信号时再加载对应 repo-local skill
-10. 再决定是补文档、写计划，还是开始实现
-11. 在结束结构性改动前，运行 `python scripts/validate_harness.py`
+6. 如果任务目标是复盘已完成工作包或把实现结果转成学习材料，再阅读 `docs/architecture/claw-agent-v1-work-package-learning-notes.md`
+7. 如果任务开始进入系统设计定稿、模块边界划分或实现准备，再阅读 `docs/architecture/claw-agent-v1-system-architecture.md`、`docs/architecture/claw-agent-v1-runtime-and-api-contract.md` 与 `docs/plans/claw-agent-v1-implementation-plan.md`
+8. 用几句话总结当前产品目标与 V1 边界
+9. 判断当前处于哪个工作阶段
+10. 仅在命中问题信号时再加载对应 repo-local skill
+11. 再决定是补文档、写计划，还是开始实现
+12. 在结束结构性改动前，运行 `python scripts/validate_harness.py`
 
 如果你无法从现有文档判断事实，请先暴露不确定点，不要自行脑补为既定事实。

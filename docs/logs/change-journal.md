@@ -727,3 +727,26 @@
   - 本次改动把 worker 执行后的主链路从“直接完成任务”细化为“先产出结果，再进入 wiki proposal 审批”，与系统架构中的 `awaiting_wiki_confirmation` 状态对齐
   - 当前 repo insight 结果默认会生成 wiki proposal，proposal 内容直接承接执行阶段生成的 Markdown 结果，并通过 `wiki_apply` 审批进入写页 / 拒绝 / 跳过三条路径
   - 批准 proposal 时会写入或更新 `WikiPage` 并追加 `WikiRevision`；拒绝或跳过 proposal 时任务仍进入 `completed`，不会被视为失败
+
+### Entry 030
+
+- 目标：把“每完成一个工作包同步更新详细学习文档”固化为仓库默认流程，并补建工作包学习记录文档
+- 涉及文件：
+  - `AGENTS.md`
+  - `README.md`
+  - `docs/architecture/claw-agent-v1-technical-study-guide.md`
+  - `docs/architecture/claw-agent-v1-work-package-learning-notes.md`
+  - `docs/plans/claw-agent-v1-implementation-plan.md`
+  - `docs/logs/change-journal.md`
+- Git 状态：
+  - 当前分支：`main`
+  - 当前仓库最近检查点：`ef39cb0`
+  - 本次改动属于仓库治理与学习文档增强，尚未创建新的提交检查点
+- 回滚方式：
+  - 在尚未创建提交前，如需回滚本次改动，删除 `docs/architecture/claw-agent-v1-work-package-learning-notes.md`
+  - 将 `AGENTS.md`、`README.md`、`docs/architecture/claw-agent-v1-technical-study-guide.md` 与 `docs/plans/claw-agent-v1-implementation-plan.md` 恢复到不要求“工作包完成后同步更新学习文档”的上一版本，并删除本条 journal 记录
+  - 在后续创建提交后，优先使用 `git revert <commit>` 回滚，不要使用 `git reset --hard`
+- 说明：
+  - 本次改动不改变产品范围、系统边界或运行时合同，只强化“学习型项目”的输出纪律
+  - 新增的 `docs/architecture/claw-agent-v1-work-package-learning-notes.md` 不是新的事实源，而是对已完成工作包的细粒度学习桥接
+  - 当前已先补入 `P2.3`、`P2.4` 与 `P2.5` 的详细学习记录，后续每完成一个已验证通过的 `P*.x` 工作包都应继续更新该文档
